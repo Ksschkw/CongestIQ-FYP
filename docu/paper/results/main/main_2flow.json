@@ -1,0 +1,111 @@
+[
+  {
+    "scenario": "Reno",
+    "n_flows": 2,
+    "total_throughput_kbps": 9938.398312632919,
+    "utilisation_pct": 99.38398312632918,
+    "mean_delay_ms": 52.168046576591834,
+    "loss_pct": 0.09192807651949705,
+    "jain_fairness": 0.9895346228733687,
+    "per_flow_throughput_kbps": [
+      4458.2,
+      5480.2
+    ],
+    "per_flow_delay_ms": [
+      52.43,
+      51.91
+    ],
+    "per_flow_loss_pct": [
+      0.1053,
+      0.0786
+    ]
+  },
+  {
+    "scenario": "CUBIC",
+    "n_flows": 2,
+    "total_throughput_kbps": 9757.51156075617,
+    "utilisation_pct": 97.57511560756168,
+    "mean_delay_ms": 51.804605716174294,
+    "loss_pct": 0.46731481828294097,
+    "jain_fairness": 0.9990317987250044,
+    "per_flow_throughput_kbps": [
+      5030.6,
+      4726.9
+    ],
+    "per_flow_delay_ms": [
+      51.79,
+      51.82
+    ],
+    "per_flow_loss_pct": [
+      0.499,
+      0.4356
+    ]
+  },
+  {
+    "scenario": "BBR",
+    "n_flows": 2,
+    "total_throughput_kbps": 7527.167508685932,
+    "utilisation_pct": 75.27167508685932,
+    "mean_delay_ms": 51.96591748902857,
+    "loss_pct": 2.2397588846602092,
+    "jain_fairness": 0.9379652638320237,
+    "per_flow_throughput_kbps": [
+      2795.7,
+      4731.5
+    ],
+    "per_flow_delay_ms": [
+      53.41,
+      50.52
+    ],
+    "per_flow_loss_pct": [
+      2.6997,
+      1.7798
+    ]
+  },
+  {
+    "scenario": "Learned policy",
+    "n_flows": 2,
+    "total_throughput_kbps": 8696.314924537863,
+    "utilisation_pct": 86.96314924537862,
+    "mean_delay_ms": 22.803539567826697,
+    "loss_pct": 0.0,
+    "jain_fairness": 0.999999947306069,
+    "per_flow_throughput_kbps": [
+      4349.2,
+      4347.2
+    ],
+    "per_flow_delay_ms": [
+      22.81,
+      22.8
+    ],
+    "per_flow_loss_pct": [
+      0.0,
+      0.0
+    ],
+    "episode_reward": 33582.48,
+    "steps": 599
+  },
+  {
+    "scenario": "BDP rule",
+    "n_flows": 2,
+    "total_throughput_kbps": 9881.883779477554,
+    "utilisation_pct": 98.81883779477553,
+    "mean_delay_ms": 25.368724007362093,
+    "loss_pct": 0.0,
+    "jain_fairness": 0.999999984170012,
+    "per_flow_throughput_kbps": [
+      4941.6,
+      4940.3
+    ],
+    "per_flow_delay_ms": [
+      25.36,
+      25.38
+    ],
+    "per_flow_loss_pct": [
+      0.0,
+      0.0
+    ],
+    "episode_reward": 35594.14,
+    "steps": 599
+  }
+]

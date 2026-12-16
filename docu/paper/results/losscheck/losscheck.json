@@ -1,0 +1,14 @@
+{
+  "controller": "rule",
+  "queueSize": "10p",
+  "bottleneckDelay": "10ms",
+  "flowmon_loss_pct": 1.4526350542459834,
+  "mean_step_loss_obs_agent0": 0.013878714255612306,
+  "mean_step_loss_obs_agent1": 0.03747394614185047,
+  "flowmon_per_flow_loss_pct": [
+    1.1678,
+    1.7375
+  ],
+  "throughput_kbps": 3104.4053161381435,
+  "delay_ms": 14.066751609947321
+}

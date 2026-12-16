@@ -1,0 +1,119 @@
+<?xml version="1.0" ?>
+<FlowMonitor>
+  <FlowStats>
+    <Flow flowId="1" timeFirstTxPacket="+0ns" timeFirstRxPacket="+2.20557e+07ns" timeLastTxPacket="+5.99826e+10ns" timeLastRxPacket="+5.99998e+10ns" delaySum="+1.29091e+12ns" jitterSum="+1.47681e+10ns" lastDelay="+3.41162e+07ns" maxDelay="+6.99882e+07ns" minDelay="+2.20518e+07ns" txBytes="15922584" rxBytes="15162300" txPackets="27085" rxPackets="25792" lostPackets="1277" timesForwarded="51584">
+      <packetsDropped reasonCode="0" number="0" />
+      <packetsDropped reasonCode="1" number="0" />
+      <packetsDropped reasonCode="2" number="0" />
+      <packetsDropped reasonCode="3" number="1277" />
+      <bytesDropped reasonCode="0" bytes="0" />
+      <bytesDropped reasonCode="1" bytes="0" />
+      <bytesDropped reasonCode="2" bytes="0" />
+      <bytesDropped reasonCode="3" bytes="750876" />
+    </Flow>
+    <Flow flowId="2" timeFirstTxPacket="+0ns" timeFirstRxPacket="+2.21021e+07ns" timeLastTxPacket="+5.99997e+10ns" timeLastRxPacket="+5.99988e+10ns" delaySum="+4.68609e+12ns" jitterSum="+1.8032e+10ns" lastDelay="+3.32872e+07ns" maxDelay="+6.97662e+07ns" minDelay="+2.20518e+07ns" txBytes="53046412" rxBytes="51438068" txPackets="90612" rxPackets="87856" lostPackets="2669" timesForwarded="175712">
+      <packetsDropped reasonCode="0" number="0" />
+      <packetsDropped reasonCode="1" number="0" />
+      <packetsDropped reasonCode="2" number="0" />
+      <packetsDropped reasonCode="3" number="2669" />
+      <bytesDropped reasonCode="0" bytes="0" />
+      <bytesDropped reasonCode="1" bytes="0" />
+      <bytesDropped reasonCode="2" bytes="0" />
+      <bytesDropped reasonCode="3" bytes="1557188" />
+    </Flow>
+    <Flow flowId="3" timeFirstTxPacket="+2.20557e+07ns" timeFirstRxPacket="+4.41114e+07ns" timeLastTxPacket="+5.99998e+10ns" timeLastRxPacket="+5.99826e+10ns" delaySum="+3.70713e+11ns" jitterSum="+4.12032e+06ns" lastDelay="+2.20518e+07ns" maxDelay="+2.20749e+07ns" minDelay="+2.20518e+07ns" txBytes="1033800" rxBytes="1033748" txPackets="16805" rxPackets="16804" lostPackets="0" timesForwarded="33608">
+    </Flow>
+    <Flow flowId="4" timeFirstTxPacket="+2.21021e+07ns" timeFirstRxPacket="+4.41578e+07ns" timeLastTxPacket="+5.99984e+10ns" timeLastRxPacket="+5.99996e+10ns" delaySum="+1.25271e+12ns" jitterSum="+5.95456e+06ns" lastDelay="+2.20518e+07ns" maxDelay="+2.21229e+07ns" minDelay="+2.20518e+07ns" txBytes="3488684" rxBytes="3487540" txPackets="56806" rxPackets="56784" lostPackets="0" timesForwarded="113568">
+    </Flow>
+  </FlowStats>
+  <Ipv4FlowClassifier>
+    <Flow flowId="1" sourceAddress="10.1.1.1" destinationAddress="10.2.1.2" protocol="6" sourcePort="49153" destinationPort="50000">
+      <Dscp value="0x0" packets="27085" />
+    </Flow>
+    <Flow flowId="2" sourceAddress="10.1.2.1" destinationAddress="10.2.2.2" protocol="6" sourcePort="49153" destinationPort="50001">
+      <Dscp value="0x0" packets="90612" />
+    </Flow>
+    <Flow flowId="3" sourceAddress="10.2.1.2" destinationAddress="10.1.1.1" protocol="6" sourcePort="50000" destinationPort="49153">
+      <Dscp value="0x0" packets="16805" />
+    </Flow>
+    <Flow flowId="4" sourceAddress="10.2.2.2" destinationAddress="10.1.2.1" protocol="6" sourcePort="50001" destinationPort="49153">
+      <Dscp value="0x0" packets="56806" />
+    </Flow>
+  </Ipv4FlowClassifier>
+  <Ipv6FlowClassifier>
+  </Ipv6FlowClassifier>
+  <FlowProbes>
+    <FlowProbe index="0">
+      <FlowStats  flowId="1" packets="27085" bytes="15922584" delayFromFirstProbeSum="+0ns" >
+      </FlowStats>
+      <FlowStats  flowId="3" packets="16804" bytes="1033748" delayFromFirstProbeSum="+3.70713e+11ns" >
+      </FlowStats>
+    </FlowProbe>
+    <FlowProbe index="1">
+    </FlowProbe>
+    <FlowProbe index="2">
+      <FlowStats  flowId="2" packets="90612" bytes="53046412" delayFromFirstProbeSum="+0ns" >
+      </FlowStats>
+      <FlowStats  flowId="4" packets="56784" bytes="3487540" delayFromFirstProbeSum="+1.25271e+12ns" >
+      </FlowStats>
+    </FlowProbe>
+    <FlowProbe index="3">
+    </FlowProbe>
+    <FlowProbe index="4">
+      <FlowStats  flowId="1" packets="25792" bytes="15162300" delayFromFirstProbeSum="+1.29091e+12ns" >
+      </FlowStats>
+      <FlowStats  flowId="3" packets="16805" bytes="1033800" delayFromFirstProbeSum="+0ns" >
+      </FlowStats>
+    </FlowProbe>
+    <FlowProbe index="5">
+    </FlowProbe>
+    <FlowProbe index="6">
+      <FlowStats  flowId="2" packets="87856" bytes="51438068" delayFromFirstProbeSum="+4.68609e+12ns" >
+      </FlowStats>
+      <FlowStats  flowId="4" packets="56806" bytes="3488684" delayFromFirstProbeSum="+0ns" >
+      </FlowStats>
+    </FlowProbe>
+    <FlowProbe index="7">
+    </FlowProbe>
+    <FlowProbe index="8">
+      <FlowStats  flowId="1" packets="27085" bytes="15922584" delayFromFirstProbeSum="+2.89733e+10ns" >
+        <packetsDropped reasonCode="0" number="0" />
+        <packetsDropped reasonCode="1" number="0" />
+        <packetsDropped reasonCode="2" number="0" />
+        <packetsDropped reasonCode="3" number="1277" />
+        <bytesDropped reasonCode="0" bytes="0" />
+        <bytesDropped reasonCode="1" bytes="0" />
+        <bytesDropped reasonCode="2" bytes="0" />
+        <bytesDropped reasonCode="3" bytes="750876" />
+      </FlowStats>
+      <FlowStats  flowId="2" packets="90610" bytes="53045236" delayFromFirstProbeSum="+9.48729e+10ns" >
+        <packetsDropped reasonCode="0" number="0" />
+        <packetsDropped reasonCode="1" number="0" />
+        <packetsDropped reasonCode="2" number="0" />
+        <packetsDropped reasonCode="3" number="2669" />
+        <bytesDropped reasonCode="0" bytes="0" />
+        <bytesDropped reasonCode="1" bytes="0" />
+        <bytesDropped reasonCode="2" bytes="0" />
+        <bytesDropped reasonCode="3" bytes="1557188" />
+      </FlowStats>
+      <FlowStats  flowId="3" packets="16804" bytes="1033748" delayFromFirstProbeSum="+3.53823e+11ns" >
+      </FlowStats>
+      <FlowStats  flowId="4" packets="56785" bytes="3487592" delayFromFirstProbeSum="+1.19565e+12ns" >
+      </FlowStats>
+    </FlowProbe>
+    <FlowProbe index="9">
+    </FlowProbe>
+    <FlowProbe index="10">
+      <FlowStats  flowId="1" packets="25792" bytes="15162300" delayFromFirstProbeSum="+1.26391e+12ns" >
+      </FlowStats>
+      <FlowStats  flowId="2" packets="87858" bytes="51439244" delayFromFirstProbeSum="+4.59417e+12ns" >
+      </FlowStats>
+      <FlowStats  flowId="3" packets="16804" bytes="1033748" delayFromFirstProbeSum="+1.68894e+10ns" >
+      </FlowStats>
+      <FlowStats  flowId="4" packets="56806" bytes="3488684" delayFromFirstProbeSum="+5.70942e+10ns" >
+      </FlowStats>
+    </FlowProbe>
+    <FlowProbe index="11">
+    </FlowProbe>
+  </FlowProbes>
+</FlowMonitor>

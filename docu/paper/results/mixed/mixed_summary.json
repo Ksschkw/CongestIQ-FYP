@@ -1,0 +1,152 @@
+[
+  {
+    "scenario": "Learned_vs_Reno",
+    "n_flows": 2,
+    "total_throughput_kbps": 9892.585150951005,
+    "utilisation_pct": 98.92585150951004,
+    "mean_delay_ms": 53.66159322034427,
+    "loss_pct": 0.0965540135142721,
+    "jain_fairness": 0.8790140787249561,
+    "per_flow_throughput_kbps": [
+      3111.2,
+      6781.3
+    ],
+    "per_flow_delay_ms": [
+      53.6,
+      53.73
+    ],
+    "per_flow_loss_pct": [
+      0.1031,
+      0.09
+    ],
+    "episode_reward": 23777.76,
+    "steps": 599,
+    "rl_controller": "Learned",
+    "legacy_type": "Reno"
+  },
+  {
+    "scenario": "BDP_rule_vs_Reno",
+    "n_flows": 2,
+    "total_throughput_kbps": 9932.717561946825,
+    "utilisation_pct": 99.32717561946825,
+    "mean_delay_ms": 53.74940994512595,
+    "loss_pct": 0.06807853528491242,
+    "jain_fairness": 0.8783823313790784,
+    "per_flow_throughput_kbps": [
+      3118.4,
+      6814.3
+    ],
+    "per_flow_delay_ms": [
+      52.84,
+      54.66
+    ],
+    "per_flow_loss_pct": [
+      0.0477,
+      0.0884
+    ],
+    "episode_reward": 24101.46,
+    "steps": 599,
+    "rl_controller": "BDP rule",
+    "legacy_type": "Reno"
+  },
+  {
+    "scenario": "Learned_vs_CUBIC",
+    "n_flows": 2,
+    "total_throughput_kbps": 9743.802560169532,
+    "utilisation_pct": 97.43802560169532,
+    "mean_delay_ms": 54.073033492396775,
+    "loss_pct": 0.20902476890664964,
+    "jain_fairness": 0.9420164163012658,
+    "per_flow_throughput_kbps": [
+      3663.2,
+      6080.6
+    ],
+    "per_flow_delay_ms": [
+      53.74,
+      54.4
+    ],
+    "per_flow_loss_pct": [
+      0.0599,
+      0.3582
+    ],
+    "episode_reward": 23559.48,
+    "steps": 599,
+    "rl_controller": "Learned",
+    "legacy_type": "CUBIC"
+  },
+  {
+    "scenario": "BDP_rule_vs_CUBIC",
+    "n_flows": 2,
+    "total_throughput_kbps": 9825.535132814233,
+    "utilisation_pct": 98.25535132814234,
+    "mean_delay_ms": 52.081731066480714,
+    "loss_pct": 0.17160973509781696,
+    "jain_fairness": 0.8914984041650731,
+    "per_flow_throughput_kbps": [
+      3198.9,
+      6626.7
+    ],
+    "per_flow_delay_ms": [
+      50.94,
+      53.23
+    ],
+    "per_flow_loss_pct": [
+      0.0416,
+      0.3016
+    ],
+    "episode_reward": 23967.27,
+    "steps": 599,
+    "rl_controller": "BDP rule",
+    "legacy_type": "CUBIC"
+  },
+  {
+    "scenario": "Learned_vs_BBR",
+    "n_flows": 2,
+    "total_throughput_kbps": 7990.479863444638,
+    "utilisation_pct": 79.90479863444638,
+    "mean_delay_ms": 42.86542215381842,
+    "loss_pct": 3.080336529724735,
+    "jain_fairness": 0.6577120339223419,
+    "per_flow_throughput_kbps": [
+      1113.1,
+      6877.4
+    ],
+    "per_flow_delay_ms": [
+      39.53,
+      46.2
+    ],
+    "per_flow_loss_pct": [
+      5.0605,
+      1.1002
+    ],
+    "episode_reward": -4286605.22,
+    "steps": 599,
+    "rl_controller": "Learned",
+    "legacy_type": "BBR"
+  },
+  {
+    "scenario": "BDP_rule_vs_BBR",
+    "n_flows": 2,
+    "total_throughput_kbps": 8880.19297641388,
+    "utilisation_pct": 88.8019297641388,
+    "mean_delay_ms": 51.65264926864756,
+    "loss_pct": 3.830156380625449,
+    "jain_fairness": 0.7711998695753384,
+    "per_flow_throughput_kbps": [
+      2021.6,
+      6858.5
+    ],
+    "per_flow_delay_ms": [
+      50.02,
+      53.29
+    ],
+    "per_flow_loss_pct": [
+      4.7148,
+      2.9455
+    ],
+    "episode_reward": -26832532.8,
+    "steps": 599,
+    "rl_controller": "BDP rule",
+    "legacy_type": "BBR"
+  }
+]
