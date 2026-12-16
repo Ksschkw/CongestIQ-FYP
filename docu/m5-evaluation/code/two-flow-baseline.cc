@@ -1,8 +1,12 @@
 /* -*- Mode:C++; c-file-style:"gnu"; indent-tabs-mode:nil; -*- */
 /*
  * two-flow-baseline.cc
- * M5: Two flows of the same TCP variant sharing a bottleneck.
- * Uses per-node Config::Set to guarantee the right congestion ops.
+ * M5: N flows of the same TCP variant sharing a bottleneck.
+ *
+ * The original program ran exactly two flows on fixed link parameters. The
+ * paper experiments need the same topology for N flows and for parameter
+ * sweeps, so the topology arguments and the flow count are now command-line
+ * options. The defaults reproduce the original two-flow evaluation.
  */
 
 #include "ns3/core-module.h"
@@ -14,6 +18,7 @@
 #include "ns3/ipv4-global-routing-helper.h"
 #include "ns3/traffic-control-module.h"
 #include "ns3/tcp-socket-base.h"
+#include <vector>
 
 using namespace ns3;
 
@@ -23,97 +28,128 @@ int main (int argc, char *argv[])
 {
   std::string tcpVariant = "TcpCubic";
   double duration = 60.0;
+  uint32_t nFlows = 2;
+  uint32_t run = 1;
+  double jitter = 0.0;
+  std::string bottleneckRate = "10Mbps";
+  std::string bottleneckDelay = "20ms";
+  std::string queueSize = "100p";
+  std::string accessRate = "100Mbps";
+  std::string accessDelay = "1ms";
+  std::string flowmonFile = "";
 
   CommandLine cmd;
   cmd.AddValue ("tcp", "TCP variant (TcpNewReno, TcpCubic, TcpBbr)", tcpVariant);
   cmd.AddValue ("duration", "Simulation duration (seconds)", duration);
+  cmd.AddValue ("nFlows", "Number of competing flows", nFlows);
+  cmd.AddValue ("simSeed", "Seed run number", run);
+  cmd.AddValue ("jitter", "Maximum random start offset per flow in seconds", jitter);
+  cmd.AddValue ("bottleneckRate", "Bottleneck link data rate", bottleneckRate);
+  cmd.AddValue ("bottleneckDelay", "Bottleneck one-way propagation delay", bottleneckDelay);
+  cmd.AddValue ("queueSize", "Bottleneck DropTail queue size", queueSize);
+  cmd.AddValue ("accessRate", "Access link data rate", accessRate);
+  cmd.AddValue ("accessDelay", "Access link one-way delay", accessDelay);
+  cmd.AddValue ("flowmonFile", "FlowMonitor XML output path", flowmonFile);
   cmd.Parse (argc, argv);
 
+  SeedManager::SetSeed (1);
+  SeedManager::SetRun (run);
+
   // Create nodes
-  NodeContainer senders;
-  senders.Create (2);
-  NodeContainer receivers;
-  receivers.Create (2);
-  NodeContainer routers;
+  NodeContainer senders, receivers, routers;
+  senders.Create (nFlows);
+  receivers.Create (nFlows);
   routers.Create (2);
 
   // Links
   PointToPointHelper accessLink;
-  accessLink.SetDeviceAttribute ("DataRate", StringValue ("100Mbps"));
-  accessLink.SetChannelAttribute ("Delay", StringValue ("1ms"));
+  accessLink.SetDeviceAttribute ("DataRate", StringValue (accessRate));
+  accessLink.SetChannelAttribute ("Delay", StringValue (accessDelay));
 
   PointToPointHelper bottleneckLink;
-  bottleneckLink.SetDeviceAttribute ("DataRate", StringValue ("10Mbps"));
-  bottleneckLink.SetChannelAttribute ("Delay", StringValue ("20ms"));
-  bottleneckLink.SetQueue ("ns3::DropTailQueue",
-                           "MaxSize", StringValue ("100p"));
+  bottleneckLink.SetDeviceAttribute ("DataRate", StringValue (bottleneckRate));
+  bottleneckLink.SetChannelAttribute ("Delay", StringValue (bottleneckDelay));
+  bottleneckLink.SetQueue ("ns3::DropTailQueue", "MaxSize", StringValue (queueSize));
 
-  NetDeviceContainer dev0, dev1, bot, devR0, devR1;
-  dev0 = accessLink.Install (senders.Get (0), routers.Get (0));
-  dev1 = accessLink.Install (senders.Get (1), routers.Get (0));
-  bot  = bottleneckLink.Install (routers.Get (0), routers.Get (1));
-  devR0 = accessLink.Install (routers.Get (1), receivers.Get (0));
-  devR1 = accessLink.Install (routers.Get (1), receivers.Get (1));
+  // Prevent IPv4AddressHelper from installing its default FqCoDel queue disc
+  // so that the configured device DropTail queue is the bottleneck buffer.
+  accessLink.DisableFlowControl ();
+  bottleneckLink.DisableFlowControl ();
 
-  InternetStackHelper internet;
-  internet.Install (senders);
-  internet.Install (receivers);
-  internet.Install (routers);
+  std::vector<NetDeviceContainer> senderDevs (nFlows);
+  for (uint32_t i = 0; i < nFlows; ++i)
+    senderDevs[i] = accessLink.Install (senders.Get (i), routers.Get (0));
 
-  Ipv4AddressHelper addr;
-  Ipv4InterfaceContainer if0, if1, ifBot, ifR0, ifR1;
-  addr.SetBase ("10.1.1.0", "255.255.255.0");
-  if0 = addr.Assign (dev0);
-  addr.SetBase ("10.1.2.0", "255.255.255.0");
-  if1 = addr.Assign (dev1);
-  addr.SetBase ("10.1.3.0", "255.255.255.0");
-  ifBot = addr.Assign (bot);
-  addr.SetBase ("10.1.4.0", "255.255.255.0");
-  ifR0 = addr.Assign (devR0);
-  addr.SetBase ("10.1.5.0", "255.255.255.0");
-  ifR1 = addr.Assign (devR1);
+  NetDeviceContainer bottleDev = bottleneckLink.Install (routers.Get (0), routers.Get (1));
 
-  Ipv4GlobalRoutingHelper::PopulateRoutingTables ();
+  std::vector<NetDeviceContainer> recvDevs (nFlows);
+  for (uint32_t i = 0; i < nFlows; ++i)
+    recvDevs[i] = accessLink.Install (routers.Get (1), receivers.Get (i));
 
-  // Resolve TCP variant TypeId
+  InternetStackHelper stack;
+  stack.Install (senders);
+  stack.Install (receivers);
+  stack.Install (routers);
+
+  // Resolve the TCP variant TypeId.
   TypeId tcpTid;
   NS_ABORT_MSG_UNLESS (TypeId::LookupByNameFailSafe ("ns3::" + tcpVariant, &tcpTid),
                        "TypeId ns3::" << tcpVariant << " not found");
 
-  // Set the congestion control algorithm on each sender's TCP sockets
+  // Set the congestion control algorithm on each sender's TCP sockets. The
+  // call must run after InternetStackHelper::Install and SetFailSafe rejects a
+  // path that matches no object.
   for (uint32_t i = 0; i < senders.GetN (); ++i)
     {
-      Ptr<Node> sender = senders.Get (i);
-      Config::Set ("/NodeList/" + std::to_string (sender->GetId ()) +
-                   "/$ns3::TcpL4Protocol/SocketType",
-                   TypeIdValue (tcpTid));
+      std::string path = "/NodeList/" + std::to_string (senders.Get (i)->GetId ()) +
+                         "/$ns3::TcpL4Protocol/SocketType";
+      bool ok = Config::SetFailSafe (path, TypeIdValue (tcpTid));
+      NS_ABORT_MSG_UNLESS (ok, "Could not set SocketType at " << path);
     }
 
-  uint16_t port = 50000;
+  Ipv4AddressHelper addr;
+  std::vector<Ipv4InterfaceContainer> recvIfs (nFlows);
+  for (uint32_t i = 0; i < nFlows; ++i)
+    {
+      std::ostringstream subnet;
+      subnet << "10.1." << (i + 1) << ".0";
+      addr.SetBase (subnet.str ().c_str (), "255.255.255.0");
+      addr.Assign (senderDevs[i]);
+
+      std::ostringstream subnet2;
+      subnet2 << "10.2." << (i + 1) << ".0";
+      addr.SetBase (subnet2.str ().c_str (), "255.255.255.0");
+      recvIfs[i] = addr.Assign (recvDevs[i]);
+    }
+  addr.SetBase ("10.3.0.0", "255.255.255.0");
+  addr.Assign (bottleDev);
+
+  Ipv4GlobalRoutingHelper::PopulateRoutingTables ();
+
+  uint16_t portBase = 50000;
+
   // Sinks
-  PacketSinkHelper sinkHelper ("ns3::TcpSocketFactory",
-                               InetSocketAddress (Ipv4Address::GetAny (), port));
-  ApplicationContainer sink0 = sinkHelper.Install (receivers.Get (0));
-  sink0.Start (Seconds (0.0));
-  sink0.Stop (Seconds (duration));
-  ApplicationContainer sink1 = sinkHelper.Install (receivers.Get (1));
-  sink1.Start (Seconds (0.0));
-  sink1.Stop (Seconds (duration));
+  for (uint32_t i = 0; i < nFlows; ++i)
+    {
+      PacketSinkHelper sinkHelper ("ns3::TcpSocketFactory",
+                                   InetSocketAddress (Ipv4Address::GetAny (), portBase + i));
+      ApplicationContainer sinkApp = sinkHelper.Install (receivers.Get (i));
+      sinkApp.Start (Seconds (0.0));
+      sinkApp.Stop (Seconds (duration));
+    }
 
   // Sources
-  BulkSendHelper source0 ("ns3::TcpSocketFactory",
-                          InetSocketAddress (ifR0.GetAddress (1), port));
-  source0.SetAttribute ("MaxBytes", UintegerValue (0));
-  ApplicationContainer app0 = source0.Install (senders.Get (0));
-  app0.Start (Seconds (0.0));
-  app0.Stop (Seconds (duration));
-
-  BulkSendHelper source1 ("ns3::TcpSocketFactory",
-                          InetSocketAddress (ifR1.GetAddress (1), port));
-  source1.SetAttribute ("MaxBytes", UintegerValue (0));
-  ApplicationContainer app1 = source1.Install (senders.Get (1));
-  app1.Start (Seconds (0.0));
-  app1.Stop (Seconds (duration));
+  Ptr<UniformRandomVariable> startJitter = CreateObject<UniformRandomVariable> ();
+  for (uint32_t i = 0; i < nFlows; ++i)
+    {
+      BulkSendHelper source ("ns3::TcpSocketFactory",
+                             InetSocketAddress (recvIfs[i].GetAddress (1), portBase + i));
+      source.SetAttribute ("MaxBytes", UintegerValue (0));
+      ApplicationContainer app = source.Install (senders.Get (i));
+      double startTime = (jitter > 0.0) ? startJitter->GetValue (0.0, jitter) : 0.0;
+      app.Start (Seconds (startTime));
+      app.Stop (Seconds (duration));
+    }
 
   // FlowMonitor
   FlowMonitorHelper flowmonHelper;
@@ -122,9 +158,12 @@ int main (int argc, char *argv[])
   Simulator::Stop (Seconds (duration));
   Simulator::Run ();
 
-  std::string outFile = "two-flow-" + tcpVariant + ".flowmon";
-  flowmon->SerializeToXmlFile (outFile, false, true);
-  NS_LOG_INFO ("FlowMonitor XML written to " << outFile);
+  if (flowmonFile.empty ())
+    {
+      flowmonFile = "two-flow-" + tcpVariant + ".flowmon";
+    }
+  flowmon->SerializeToXmlFile (flowmonFile, false, true);
+  NS_LOG_INFO ("FlowMonitor XML written to " << flowmonFile);
 
   Simulator::Destroy ();
   return 0;

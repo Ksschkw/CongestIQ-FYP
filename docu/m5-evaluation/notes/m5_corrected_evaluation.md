@@ -1,3 +1,11 @@
+> **Update (16 December 2026).** Paper experiments found that ns-3 installed a
+> default FqCoDel queue disc on each device, so the baselines in this note were
+> measured with that queue disc rather than the configured 100-packet DropTail
+> queue. The simulators now disable flow control so that the device DropTail
+> queue is the only queue. See `docu/paper/notes/topology_discovery.md` and
+> `docu/paper/notes/results_summary.md`. The learned-policy numbers in this
+> note are unchanged.
+
 # M5 corrected evaluation
 
 Author: Okafor Kosisochukwu Johnpaul

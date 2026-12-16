@@ -3,6 +3,9 @@
 #include "ns3/node-list.h"
 #include "ns3/packet-sink.h"
 #include "ns3/tcp-socket-state.h"
+#include "ns3/ppp-header.h"
+#include "ns3/ipv4-header.h"
+#include "ns3/inet-socket-address.h"
 #include <numeric>
 
 namespace ns3 {
@@ -41,6 +44,14 @@ MyMultiGymEnv::SetSockets (std::vector<Ptr<TcpSocketBase>> sockets)
   m_sockets = sockets;
   m_lastRxBytes.assign (m_nAgents, 0);
   m_minRtt.assign (m_nAgents, 1e9);
+  if (m_stepDrops.size () != m_nAgents)
+    {
+      m_stepDrops.assign (m_nAgents, 0);
+    }
+  if (m_stepRxPackets.size () != m_nAgents)
+    {
+      m_stepRxPackets.assign (m_nAgents, 0);
+    }
 }
 
 void
@@ -49,6 +60,8 @@ MyMultiGymEnv::SetSinks (std::vector<Ptr<PacketSink>> sinks)
   m_sinks = sinks;
   for (uint32_t i = 0; i < sinks.size (); ++i)
     {
+      sinks[i]->TraceConnectWithoutContext ("RxWithAddresses",
+                                            MakeCallback (&MyMultiGymEnv::NotifySinkRx, this));
       if (i < m_lastRxBytes.size ())
         m_lastRxBytes[i] = sinks[i]->GetTotalRx ();
     }
@@ -58,6 +71,82 @@ void
 MyMultiGymEnv::SetSimDuration (double duration)
 {
   m_simDuration = duration;
+}
+
+void
+MyMultiGymEnv::SetLegacyIndex (int32_t legacyIndex)
+{
+  m_legacyIndex = legacyIndex;
+}
+
+void
+MyMultiGymEnv::SetSenderAddresses (const std::vector<Ipv4Address>& addresses)
+{
+  m_senderAddresses = addresses;
+  m_stepDrops.assign (m_nAgents, 0);
+}
+
+void
+MyMultiGymEnv::SetReceiverAddresses (const std::vector<Ipv4Address>& addresses)
+{
+  m_receiverAddresses = addresses;
+  m_stepRxPackets.assign (m_nAgents, 0);
+}
+
+void
+MyMultiGymEnv::SetBottleneckQueue (Ptr<Queue<Packet>> queue)
+{
+  if (queue)
+    {
+      queue->TraceConnectWithoutContext ("Drop",
+                                         MakeCallback (&MyMultiGymEnv::NotifyBottleneckDrop, this));
+    }
+}
+
+void
+MyMultiGymEnv::NotifyBottleneckDrop (Ptr<const Packet> packet)
+{
+  // The point-to-point device adds a PPP header before the packet reaches its
+  // transmit queue, so strip that header and then read the IPv4 source address
+  // to identify the flow that lost the packet.
+  Ptr<Packet> copy = packet->Copy ();
+  PppHeader ppp;
+  if (!copy->RemoveHeader (ppp))
+    {
+      return;
+    }
+  Ipv4Header ipv4;
+  if (!copy->RemoveHeader (ipv4))
+    {
+      return;
+    }
+  Ipv4Address src = ipv4.GetSource ();
+  for (uint32_t i = 0; i < m_senderAddresses.size (); ++i)
+    {
+      if (m_senderAddresses[i] == src)
+        {
+          m_stepDrops[i] += 1;
+          return;
+        }
+    }
+}
+
+void
+MyMultiGymEnv::NotifySinkRx (Ptr<const Packet> packet, const Address& from, const Address& to)
+{
+  if (!InetSocketAddress::IsMatchingType (to))
+    {
+      return;
+    }
+  Ipv4Address dst = InetSocketAddress::ConvertFrom (to).GetIpv4 ();
+  for (uint32_t i = 0; i < m_receiverAddresses.size (); ++i)
+    {
+      if (m_receiverAddresses[i] == dst)
+        {
+          m_stepRxPackets[i] += 1;
+          return;
+        }
+    }
 }
 
 void
@@ -102,7 +191,23 @@ MyMultiGymEnv::UpdateMetrics ()
       Ptr<TcpSocketState> state = m_sockets[i]->GetTcpState ();
       m_cwnd[i] = static_cast<float>(state->m_cWnd.Get ());
       m_sRttMs[i] = static_cast<float>(state->m_srtt.Get ().GetSeconds () * 1000.0);
-      m_lossRates[i] = 0.0f; // placeholder
+
+      // Per-step loss ratio from the bottleneck queue drop counter and the
+      // number of segments delivered to the sink during this step.
+      uint32_t drops = (i < m_stepDrops.size ()) ? m_stepDrops[i] : 0;
+      uint32_t delivered = (i < m_stepRxPackets.size ()) ? m_stepRxPackets[i] : 0;
+      uint32_t attempts = drops + delivered;
+      m_lossRates[i] = (attempts > 0)
+                         ? static_cast<float> (drops) / static_cast<float> (attempts)
+                         : 0.0f;
+      if (i < m_stepDrops.size ())
+        {
+          m_stepDrops[i] = 0;
+        }
+      if (i < m_stepRxPackets.size ())
+        {
+          m_stepRxPackets[i] = 0;
+        }
     }
 }
 
@@ -259,14 +364,13 @@ MyMultiGymEnv::ExecuteActions (Ptr<OpenGymDataContainer> action)
 
   for (uint32_t i = 0; i < m_nAgents; ++i)
     {
-      if (!m_sockets[i])
-        {
-          joint /= 5;
-          continue;
-        }
-
       uint32_t act = joint % 5;
       joint /= 5;
+
+      if (!m_sockets[i] || static_cast<int32_t> (i) == m_legacyIndex)
+        {
+          continue;
+        }
 
       // Action ordering follows the project report: 0 keeps the window and the
       // other values raise or lower it.

@@ -64,6 +64,15 @@ int main (int argc, char *argv[])
   uint32_t run = 1;
   bool flowMon = true;
   bool anim = false;
+  std::string bottleneckRate = "10Mbps";
+  std::string bottleneckDelay = "20ms";
+  std::string queueSize = "100p";
+  std::string accessRate = "100Mbps";
+  std::string accessDelay = "1ms";
+  int32_t legacyIndex = -1;
+  std::string legacyType = "TcpCubic";
+  double jitter = 0.0;
+  std::string flowmonFile = "marl-multi-flowmon.xml";
 
   CommandLine cmd;
   cmd.AddValue ("nAgents", "Number of RL agents", nAgents);
@@ -73,6 +82,15 @@ int main (int argc, char *argv[])
   cmd.AddValue ("simSeed", "Seed", run);
   cmd.AddValue ("flowmon", "Write FlowMonitor XML (disable during training)", flowMon);
   cmd.AddValue ("anim", "Write a NetAnim XML trace", anim);
+  cmd.AddValue ("bottleneckRate", "Bottleneck link data rate", bottleneckRate);
+  cmd.AddValue ("bottleneckDelay", "Bottleneck one-way propagation delay", bottleneckDelay);
+  cmd.AddValue ("queueSize", "Bottleneck DropTail queue size", queueSize);
+  cmd.AddValue ("accessRate", "Access link data rate", accessRate);
+  cmd.AddValue ("accessDelay", "Access link one-way delay", accessDelay);
+  cmd.AddValue ("legacyIndex", "Sender index controlled by a legacy TCP variant (-1 for all RL)", legacyIndex);
+  cmd.AddValue ("legacyType", "ns-3 TypeId of the legacy congestion control", legacyType);
+  cmd.AddValue ("jitter", "Maximum random start offset per flow in seconds", jitter);
+  cmd.AddValue ("flowmonFile", "FlowMonitor XML output path", flowmonFile);
   cmd.Parse (argc, argv);
 
   SeedManager::SetSeed (1);
@@ -100,13 +118,22 @@ int main (int argc, char *argv[])
 
   // Links
   PointToPointHelper accessLink;
-  accessLink.SetDeviceAttribute ("DataRate", StringValue ("100Mbps"));
-  accessLink.SetChannelAttribute ("Delay", StringValue ("1ms"));
+  accessLink.SetDeviceAttribute ("DataRate", StringValue (accessRate));
+  accessLink.SetChannelAttribute ("Delay", StringValue (accessDelay));
 
   PointToPointHelper bottleneckLink;
-  bottleneckLink.SetDeviceAttribute ("DataRate", StringValue ("10Mbps"));
-  bottleneckLink.SetChannelAttribute ("Delay", StringValue ("20ms"));
-  bottleneckLink.SetQueue ("ns3::DropTailQueue", "MaxSize", StringValue ("100p"));
+  bottleneckLink.SetDeviceAttribute ("DataRate", StringValue (bottleneckRate));
+  bottleneckLink.SetChannelAttribute ("Delay", StringValue (bottleneckDelay));
+  bottleneckLink.SetQueue ("ns3::DropTailQueue", "MaxSize", StringValue (queueSize));
+
+  // IPv4AddressHelper::Assign installs a default FqCoDel queue disc on every
+  // device that aggregates a NetDeviceQueueInterface. That queue disc would
+  // hold the packets instead of the device DropTail queue, so the configured
+  // queue size would not be the bottleneck buffer. Disabling flow control
+  // prevents the interface from being aggregated, leaving the device DropTail
+  // queue as the only queue on the link.
+  accessLink.DisableFlowControl ();
+  bottleneckLink.DisableFlowControl ();
 
   std::vector<NetDeviceContainer> senderDevs (nAgents);
   for (uint32_t i = 0; i < nAgents; ++i)
@@ -124,15 +151,33 @@ int main (int argc, char *argv[])
   stack.Install (routers);
 
   // Now that the TcpL4Protocol exists on every sender node, replace ns-3's
-  // congestion control with the no-op class.  SetFailSafe returns false if
-  // the path matched nothing, so a silent fallback to TcpCubic is impossible.
+  // congestion control with the no-op class, except for an optional sender
+  // whose socket keeps a legacy TCP variant for coexistence experiments.
+  // SetFailSafe returns false if the path matched nothing, so a silent
+  // fallback to TcpCubic is impossible.
+  TypeId legacyTid;
+  if (legacyIndex >= 0)
+    {
+      NS_ABORT_MSG_UNLESS (static_cast<uint32_t> (legacyIndex) < nAgents,
+                           "legacyIndex " << legacyIndex << " out of range");
+      NS_ABORT_MSG_UNLESS (TypeId::LookupByNameFailSafe ("ns3::" + legacyType, &legacyTid),
+                           "TypeId ns3::" << legacyType << " not found");
+    }
   for (uint32_t i = 0; i < senders.GetN (); ++i)
     {
       std::string path = "/NodeList/" + std::to_string (senders.Get (i)->GetId ()) +
                          "/$ns3::TcpL4Protocol/SocketType";
-      bool ok = Config::SetFailSafe (path, TypeIdValue (NoOpTcpCongestion::GetTypeId ()));
-      NS_ABORT_MSG_UNLESS (ok, "Could not attach NoOpTcpCongestion at " << path
-                           << "; the RL policy would not own cwnd.");
+      bool ok;
+      if (static_cast<int32_t> (i) == legacyIndex)
+        {
+          ok = Config::SetFailSafe (path, TypeIdValue (legacyTid));
+        }
+      else
+        {
+          ok = Config::SetFailSafe (path, TypeIdValue (NoOpTcpCongestion::GetTypeId ()));
+        }
+      NS_ABORT_MSG_UNLESS (ok, "Could not set SocketType at " << path
+                           << "; the sender would run the default TCP algorithm.");
     }
 
   Ipv4AddressHelper addr;
@@ -170,13 +215,15 @@ int main (int argc, char *argv[])
     }
 
   // Install sources
+  Ptr<UniformRandomVariable> startJitter = CreateObject<UniformRandomVariable> ();
   for (uint32_t i = 0; i < nAgents; ++i)
     {
       BulkSendHelper source ("ns3::TcpSocketFactory",
                              InetSocketAddress (recvIfs[i].GetAddress (1), portBase + i));
       source.SetAttribute ("MaxBytes", UintegerValue (0));
       ApplicationContainer app = source.Install (senders.Get (i));
-      app.Start (Seconds (0.0));
+      double startTime = (jitter > 0.0) ? startJitter->GetValue (0.0, jitter) : 0.0;
+      app.Start (Seconds (startTime));
       app.Stop (Seconds (duration));
     }
 
@@ -184,11 +231,31 @@ int main (int argc, char *argv[])
   Ptr<MyMultiGymEnv> gymEnv = CreateObject<MyMultiGymEnv> (nAgents, Seconds (stepTime));
   gymEnv->SetSinks (sinks);
   gymEnv->SetSimDuration (duration);
+  gymEnv->SetLegacyIndex (legacyIndex);
+
+  // Per-flow loss observation: dropped packets at the bottleneck queue are
+  // attributed to a flow by source address, and delivered segments are counted
+  // at the sink. The environment turns the two counts into a per-step loss
+  // ratio for the observation and reward.
+  std::vector<Ipv4Address> senderAddrs (nAgents), receiverAddrs (nAgents);
+  for (uint32_t i = 0; i < nAgents; ++i)
+    {
+      senderAddrs[i] = senderIfs[i].GetAddress (0);
+      receiverAddrs[i] = recvIfs[i].GetAddress (1);
+    }
+  gymEnv->SetSenderAddresses (senderAddrs);
+  gymEnv->SetReceiverAddresses (receiverAddrs);
+  Ptr<PointToPointNetDevice> bottleneckDev = DynamicCast<PointToPointNetDevice> (bottleDev.Get (0));
+  NS_ABORT_MSG_UNLESS (bottleneckDev, "Bottleneck device is not a point-to-point device");
+  gymEnv->SetBottleneckQueue (bottleneckDev->GetQueue ());
 
   Ptr<OpenGymInterface> openGymInterface = CreateObject<OpenGymInterface> (port);
 
-  // Schedule socket retrieval and environment start after socket creation
-  Simulator::Schedule (Seconds (0.1), [&] () {
+  // Schedule socket retrieval and environment start after socket creation.
+  // When start jitter is enabled a flow may begin after 0.1 s, so the lookup
+  // waits until every source has had time to open its TCP socket.
+  double envStartTime = (jitter > 0.0) ? (jitter + 0.15) : 0.1;
+  Simulator::Schedule (Seconds (envStartTime), [&] () {
     std::vector<Ptr<TcpSocketBase>> sockets;
     for (uint32_t i = 0; i < nAgents; ++i)
       {
@@ -199,13 +266,16 @@ int main (int argc, char *argv[])
         Ptr<TcpSocketBase> tcpSocket = DynamicCast<TcpSocketBase> (sockObj);
         NS_ABORT_MSG_UNLESS (tcpSocket, "Sender " << i << " has no TcpSocketBase");
 
-        // Runtime proof that ns-3's own congestion control is not attached.
+        // Runtime proof that the intended congestion control is attached.
         std::string caName = tcpSocket->GetCongestionControlAlgorithm ()->GetName ();
         std::cout << "[MarlMulti] sender " << i << " congestion control = " << caName
                   << std::endl;
-        NS_ABORT_MSG_UNLESS (caName == "NoOpTcpCongestion",
+        std::string expected = (static_cast<int32_t> (i) == legacyIndex)
+                                 ? legacyType
+                                 : std::string ("NoOpTcpCongestion");
+        NS_ABORT_MSG_UNLESS (caName == expected,
                              "Sender " << i << " is controlled by " << caName
-                             << ", not by the RL policy.");
+                             << ", expected " << expected);
 
         sockets.push_back (tcpSocket);
       }
@@ -240,7 +310,7 @@ int main (int argc, char *argv[])
 
   if (flowMon)
     {
-      flowmonHelper.SerializeToXmlFile ("marl-multi-flowmon.xml", false, true);
+      flowmonHelper.SerializeToXmlFile (flowmonFile, false, true);
     }
   animator.reset ();
   openGymInterface->NotifySimulationEnd ();

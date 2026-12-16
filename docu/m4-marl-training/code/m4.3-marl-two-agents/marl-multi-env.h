@@ -4,6 +4,9 @@
 #include "ns3/opengym-module.h"
 #include "ns3/tcp-socket-base.h"
 #include "ns3/packet-sink.h"
+#include "ns3/queue.h"
+#include "ns3/ipv4-address.h"
+#include "ns3/address.h"
 #include <vector>
 
 namespace ns3 {
@@ -19,6 +22,12 @@ public:
   void SetSockets (std::vector<Ptr<TcpSocketBase>> sockets);
   void SetSinks (std::vector<Ptr<PacketSink>> sinks);
   void SetSimDuration (double duration);
+  void SetLegacyIndex (int32_t legacyIndex);
+  void SetSenderAddresses (const std::vector<Ipv4Address>& addresses);
+  void SetReceiverAddresses (const std::vector<Ipv4Address>& addresses);
+  void SetBottleneckQueue (Ptr<Queue<Packet>> queue);
+  void NotifyBottleneckDrop (Ptr<const Packet> packet);
+  void NotifySinkRx (Ptr<const Packet> packet, const Address& from, const Address& to);
   void Start ();   // call this after OpenGymInterface and sockets are set
 
   void UpdateMetrics ();
@@ -44,6 +53,11 @@ private:
   std::vector<float> m_cwnd;
   std::vector<float> m_minRtt;
   double m_simDuration;
+  int32_t m_legacyIndex {-1};
+  std::vector<Ipv4Address> m_senderAddresses;
+  std::vector<Ipv4Address> m_receiverAddresses;
+  std::vector<uint32_t> m_stepDrops;
+  std::vector<uint32_t> m_stepRxPackets;
   bool m_started {false};
   bool m_gameOver {false};
 };
