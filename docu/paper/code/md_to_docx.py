@@ -163,6 +163,25 @@ def remove_table_borders(table):
     tblPr.append(borders)
 
 
+
+def add_page_field(paragraph):
+    run = paragraph.add_run()
+    for typ, text in [("begin", None), ("instr", "PAGE"), ("separate", None),
+                      ("text", "1"), ("end", None)]:
+        if typ == "instr":
+            el = OxmlElement("w:instrText")
+            el.set(qn("xml:space"), "preserve")
+            el.text = text
+        elif typ == "text":
+            el = OxmlElement("w:t")
+            el.text = text
+        else:
+            el = OxmlElement("w:fldChar")
+            el.set(qn("w:fldCharType"), typ)
+        run._r.append(el)
+    set_run(run, size=9)
+
+
 def main():
     with open(SRC, encoding="utf-8") as f:
         lines = f.read().split("\n")
@@ -178,13 +197,15 @@ def main():
         section.right_margin = Cm(2.0)
         section.top_margin = Cm(2.0)
         section.bottom_margin = Cm(2.0)
+        section.header_distance = Cm(1.0)
+        section.footer_distance = Cm(1.0)
 
-    # Title and side-by-side author block (IEEE-style two columns)
+    # Title and stacked author block, matching the reference papers.
     title_idx = next(k for k, l in enumerate(lines) if l.startswith("# "))
     abs_idx = next(k for k, l in enumerate(lines) if l.strip() == "## Abstract")
     title_text = lines[title_idx][2:].strip()
     p = new_paragraph(doc, align=WD_ALIGN_PARAGRAPH.LEFT,
-                      first_indent=Inches(0), space_before=0, space_after=12)
+                      first_indent=Inches(0), space_before=0, space_after=18)
     set_run(p.add_run(title_text), size=24, bold=True)
 
     raw_author = [l.strip() for l in lines[title_idx + 1:abs_idx] if l.strip()]
@@ -197,31 +218,24 @@ def main():
     if cur:
         blocks.append(cur)
 
-    if len(blocks) > 1:
-        table = doc.add_table(rows=1, cols=len(blocks))
-        table.alignment = WD_TABLE_ALIGNMENT.CENTER
-        table.autofit = False
-        remove_table_borders(table)
-        for col, block in enumerate(blocks):
-            cell = table.cell(0, col)
-            cell.width = Cm(8.4)
-            for row_idx, line in enumerate(block):
-                cp = cell.paragraphs[0] if row_idx == 0 else cell.add_paragraph()
-                cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                pf = cp.paragraph_format
-                pf.first_line_indent = Inches(0)
-                pf.space_before = Pt(0)
-                pf.space_after = Pt(1)
-                pf.line_spacing = 1.0
-                is_name = row_idx == 0 and line.startswith("**")
-                add_text_runs(cp, line, size=11 if is_name else 9.5)
-        new_paragraph(doc, align=WD_ALIGN_PARAGRAPH.LEFT,
-                      first_indent=Inches(0), space_after=0)
-    else:
-        for line in raw_author:
+    for bidx, block in enumerate(blocks):
+        for ridx, line in enumerate(block):
+            is_name = ridx == 0 and line.startswith("**")
             p = new_paragraph(doc, align=WD_ALIGN_PARAGRAPH.LEFT,
-                              first_indent=Inches(0), space_after=2)
-            add_text_runs(p, line, size=10)
+                              first_indent=Inches(0),
+                              space_before=16 if (is_name and bidx > 0) else 0,
+                              space_after=2 if is_name else 1)
+            add_text_runs(p, line, size=11 if is_name else 10)
+
+    # Running header on pages after the first and page numbers in the footer
+    section = doc.sections[0]
+    section.different_first_page_header_footer = True
+    hp = section.header.paragraphs[0]
+    hp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    set_run(hp.add_run("Fairness-Aware Multi-Agent Reinforcement Learning for Transmission Control Protocol Congestion Control"), size=9)
+    fp = section.footer.paragraphs[0]
+    fp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    add_page_field(fp)
 
     in_refs = False
     pending_label = None
@@ -254,13 +268,13 @@ def main():
                     before_abstract = False
                     p = new_paragraph(doc, align=WD_ALIGN_PARAGRAPH.LEFT,
                                       first_indent=Inches(0),
-                                      space_before=12, space_after=6,
+                                      space_before=24, space_after=12,
                                       keep_with_next=True)
                     set_run(p.add_run(title), size=11, bold=True)
             elif level == 3:
                 p = new_paragraph(doc, align=WD_ALIGN_PARAGRAPH.LEFT,
                                   first_indent=Inches(0),
-                                  space_before=8, space_after=4,
+                                  space_before=16, space_after=6,
                                   keep_with_next=True)
                 set_run(p.add_run(title), size=10, italic=True)
             else:
@@ -290,11 +304,11 @@ def main():
             if os.path.exists(path):
                 pic = doc.add_paragraph()
                 pic.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                pic.paragraph_format.space_before = Pt(6)
-                pic.paragraph_format.space_after = Pt(2)
-                pic.add_run().add_picture(path, width=Inches(6.2))
+                pic.paragraph_format.space_before = Pt(12)
+                pic.paragraph_format.space_after = Pt(3)
+                pic.add_run().add_picture(path, width=Inches(5.9))
                 p = new_paragraph(doc, align=WD_ALIGN_PARAGRAPH.LEFT,
-                                  first_indent=Inches(0), space_after=10)
+                                  first_indent=Inches(0), space_after=14)
                 add_text_runs(p, caption, size=9)
             else:
                 new_paragraph(doc, "[missing figure: %s]" % fname,
@@ -316,14 +330,14 @@ def main():
                     cell = table.cell(r_idx, c_idx)
                     cell.text = ""
                     p = cell.paragraphs[0]
-                    p.paragraph_format.space_before = Pt(1)
-                    p.paragraph_format.space_after = Pt(1)
+                    p.paragraph_format.space_before = Pt(2)
+                    p.paragraph_format.space_after = Pt(2)
                     p.paragraph_format.line_spacing = 1.0
                     txt = row[c_idx] if c_idx < len(row) else ""
                     add_text_runs(p, txt, size=TABLE_PT,
                                   base_bold=(r_idx == 0))
             new_paragraph(doc, align=WD_ALIGN_PARAGRAPH.LEFT,
-                          first_indent=Inches(0), space_after=0)
+                          first_indent=Inches(0), space_after=6)
             continue
 
         # bullet list
@@ -371,7 +385,7 @@ def main():
             p = new_paragraph(doc, align=WD_ALIGN_PARAGRAPH.JUSTIFY,
                               first_indent=Inches(-0.35),
                               left_indent=Inches(0.35),
-                              space_after=3, size=REF_PT)
+                              space_after=5, size=REF_PT)
             add_text_runs(p, " ".join(parts), size=REF_PT)
             continue
 
@@ -388,7 +402,9 @@ def main():
 
         if pending_label is not None:
             p = new_paragraph(doc, align=WD_ALIGN_PARAGRAPH.JUSTIFY,
-                              first_indent=Inches(0), space_after=6)
+                              first_indent=Inches(0),
+                              space_before=18 if pending_label == "Abstract" else 12,
+                              space_after=0)
             set_run(p.add_run(pending_label + ": "), size=BODY_PT, bold=True)
             add_text_runs(p, text, size=BODY_PT)
             pending_label = None
@@ -404,8 +420,8 @@ def main():
 
         if re.match(r"^Table \d+\.", text):
             p = new_paragraph(doc, align=WD_ALIGN_PARAGRAPH.LEFT,
-                              first_indent=Inches(0), space_before=8,
-                              space_after=2, keep_with_next=True)
+                              first_indent=Inches(0), space_before=12,
+                              space_after=4, keep_with_next=True)
             add_text_runs(p, text, size=9)
             continue
 

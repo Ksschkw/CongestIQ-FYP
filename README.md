@@ -57,7 +57,7 @@ The journal manuscript and its evidence are in [`docu/paper/`](docu/paper/):
 - [`paper.md`](docu/paper/draft/paper.md): Markdown source
 - [`figures/`](docu/paper/figures/): publication figures
 - [`results/`](docu/paper/results/): FlowMonitor files and summaries for every table
-- [`notes/`](docu/paper/notes/): writing rules, results summary, topology correction and design notes
+- [`notes/`](docu/paper/notes/): results summary and topology correction notes
 - [`code/`](docu/paper/code/): evaluation harness, retraining script and trained models
 
 Headline results on the corrected DropTail topology (60 seconds, 10 Mbps,
@@ -342,7 +342,7 @@ The `docu/` folder is the project’s memory. Every milestone is self‑containe
 - **Code:** [`paper_eval.py`](docu/paper/code/paper_eval.py), [`retrain_twoflow_corrected.py`](docu/paper/code/retrain_twoflow_corrected.py), [`plot_paper_figures.py`](docu/paper/code/plot_paper_figures.py)
 - **Models:** [`ppo_marl_twoflow_v5.zip`](docu/paper/code/ppo_marl_twoflow_v5.zip), [`ppo_marl_n3.zip`](docu/paper/code/ppo_marl_n3.zip), [`ppo_marl_n4.zip`](docu/paper/code/ppo_marl_n4.zip)
 - **Results:** [`results/`](docu/paper/results/), **Figures:** [`figures/`](docu/paper/figures/)
-- **Notes:** [`results_summary.md`](docu/paper/notes/results_summary.md), [`topology_discovery.md`](docu/paper/notes/topology_discovery.md), [`experiment_plan.md`](docu/paper/notes/experiment_plan.md)
+- **Notes:** [`results_summary.md`](docu/paper/notes/results_summary.md), [`topology_discovery.md`](docu/paper/notes/topology_discovery.md)
 
 ### M6 - Final Documentation
 

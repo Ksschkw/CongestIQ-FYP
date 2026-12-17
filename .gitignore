@@ -64,3 +64,9 @@ docu/m6-final-documentation/notes/project-summary.md
 docu/m6-final-documentation/notes/plain-language-explanation.md
 docu/*.py
 docu/*.sh
+
+# Paper working notes and staging copies (kept locally, not published)
+docu/paper/notes/writing_rules.md
+docu/paper/notes/paper_outline.md
+docu/paper/notes/experiment_plan.md
+docu/paper/code/staging/

@@ -8,15 +8,13 @@ E-mail: kookafor893@gmail.com
 
 ORCID iD: 
 
-**Ikenna Caesar Nwandu***
+**Ikenna Caesar Nwandu**
 
 Department of Software Engineering, School of Information and Communication Technology, Federal University of Technology, Owerri, Nigeria
 
 E-mail: ikenna.nwandu@futo.edu.ng
 
 ORCID iD: https://orcid.org/0000-0001-6834-1088
-
-*Corresponding Author
 
 ## Abstract
 
