@@ -30,14 +30,15 @@ targets the bandwidth-delay product and is refined with Proximal Policy
 Optimization (PPO). On a two-flow, 10 Megabits per second (Mbps), 20
 millisecond (ms) bottleneck with a 100-packet DropTail queue (a first-in
 first-out buffer that drops packets when it is full), the learned policy
-delivers 8696.3 kilobits per second (kbps) in total, a mean delay of 22.80 ms,
+delivers 9881.9 kilobits per second (kbps) in total, a mean delay of 25.37 ms,
 no measured packet loss and a Jain fairness index of 1.0000, against
 9757.5 kbps, 51.80 ms, 0.467 percent loss and 0.9990 for TCP CUBIC. The
-hand-coded reference rule reaches 9881.9 kbps, 25.37 ms, no measured loss and
-a Jain fairness index of 1.0000, so the learned policy does not improve on the
-rule that seeded it. When one learned flow competes with a legacy TCP flow,
-the two flows receive unequal shares (Jain fairness 0.879 against Reno, 0.942
-against CUBIC and 0.658 against BBR). The paper also reports sensitivity to
+hand-coded reference rule reaches the same 9881.9 kbps at 25.37 ms with no
+measured loss and a Jain fairness index of 1.0000, so the learned policy
+matches, rather than improves on, the rule that seeded it. When one learned
+flow competes with a legacy TCP flow, the two flows receive unequal shares
+(Jain fairness 0.938 against Reno, 0.951 against CUBIC and 0.633 against
+BBR). The paper also reports sensitivity to
 buffer size, propagation delay and link capacity and scaling to three and four
 flows. It documents a silent ns-3 configuration failure and a default queue
 disc that can make an evaluation measure the simulator's default algorithm or
@@ -137,15 +138,16 @@ The contributions of the paper are as follows.
    FlowMonitor is the ns-3 module that records per-flow packet and byte
    statistics.
 
-The main measured result is a trade-off rather than a throughput gain. On the
-two-flow dumbbell the learned policy delivers 8696.3 kbps against 9757.5 kbps
-for TCP CUBIC, a reduction of about 11 percent, while its mean delay is
-22.80 ms against 51.80 ms, its measured loss is zero and its Jain fairness
-index is 1.0000. The learned policy also does not improve on the hand-coded
-rule it was trained to imitate: the rule reaches 9881.9 kbps and 25.37 ms with
-no measured loss. When one flow is a legacy TCP variant, the learned flow
-receives a smaller share than the legacy flow, and the Jain fairness index
-falls to 0.879 against Reno, 0.942 against CUBIC and 0.658 against BBR. The
+The main measured result is a match with the reference rule rather than a
+learned improvement. On the two-flow dumbbell the learned policy delivers
+9881.9 kbps at 25.37 ms, about 1 percent more throughput than TCP CUBIC
+(9757.5 kbps at 51.80 ms) at about half its mean delay, with zero measured
+loss and a Jain fairness index of 1.0000. The hand-coded rule it was trained
+to imitate reaches the same 9881.9 kbps and 25.37 ms with no measured loss, so
+the learned policy matches the rule and does not improve on it. When one flow
+is a legacy TCP variant, the learned flow receives a smaller share than the
+legacy flow, and the Jain fairness index falls to 0.938 against Reno, 0.951
+against CUBIC and 0.633 against BBR. The
 policies are trained in ns-3 with the ns3-gym bridge (Gawłowicz & Zubow, 2019)
 and Stable-Baselines3, a Python reinforcement learning library (Raffin et al.,
 2021). The paper reports these outcomes
@@ -328,8 +330,7 @@ is divided by 300 ms and clipped. The loss rate is already in [0, 1]. The
 throughput is divided by 10 Mbps and clipped. Non-finite values are replaced
 by zero before normalisation.
 
-The loss observation was not used in the training of the delivered model.
-Section 4.4 describes the per-step measurement that now populates this input
+Section 4.3 describes the per-step loss measurement that populates this input
 and the check that validates it.
 
 ### 3.2 Action Space
@@ -409,20 +410,25 @@ controller and behaviour-cloned the policy head on them. The reference
 controller raises both windows by 20 percent while the congestion window is
 below 25 KB and holds both otherwise. The 25 KB target is half of the 50 KB BDP
 of the default path, which corresponds to an equal share for two flows.
-Demonstrations were collected by running the environment with random actions
-for part of each episode so that the window visited a wide range of values,
-and labelling every visited state with the action the reference rule would
-select. The dataset contains about 1,200 state and action pairs.
+Demonstrations were collected in the corrected DropTail environment by running
+the environment with random actions for part of each episode so that the
+window visited a wide range of values, and labelling every visited state with
+the action the reference rule would select. Ten episodes produced 5,990 state
+and action pairs. Six episodes used the default 100-packet queue and four used
+a 15-packet queue so that states with nonzero measured loss were present in the
+demonstration data; 260 of the 5,990 states carry a nonzero loss observation.
 
 Behaviour cloning is supervised learning: the policy network is trained to
 reproduce the reference action for an observed state. The clone reached 99.9
-percent agreement with the reference controller. PPO then refined the cloned
-policy for 3,000 steps at a learning rate of 5e-5 with an entropy coefficient
-of 0.002. The mean episode reward moved from 33,582 to 34,276 and the network
-metrics did not change, so the refinement preserved the behaviour learned from
-the demonstrations. The delivered model is the refined model. We describe this
-procedure as imitation-initialised PPO and do not present the policy as having
-learned congestion control from scratch.
+percent overall agreement with the reference controller (99.7 percent on
+increase transitions). PPO then refined the cloned policy for 3,000 steps at a
+learning rate of 5e-5 with an entropy coefficient of 0.002. The refined policy
+holds 27,650 bytes per flow and produces the same measured metrics on the
+default topology as the cloned policy (9881.9 kbps, 25.37 ms, zero loss and a
+Jain fairness index of 1.0000), so the refinement preserved the behaviour
+learned from the demonstrations. The delivered model is the refined model. We
+describe this procedure as imitation-initialised PPO and do not present the
+policy as having learned congestion control from scratch.
 
 ## 4. Testbed and Verification
 
@@ -542,19 +548,19 @@ algorithm.
 
 ### 4.3 Per-Step Loss Measurement
 
-In the training environment used for the delivered model, the loss slot of the
-observation was a placeholder with value zero. To make the observation and the
-loss term of the reward reflect actual packet loss, the environment was
-extended with two counters. A drop at the bottleneck queue is traced, the
-Internet Protocol version 4 (IPv4) source address of the dropped packet is
-read after removing the point-to-point protocol header and the packet is
-attributed to the corresponding flow. Delivered segments are counted at each
-PacketSink through the RxWithAddresses trace. At each decision step, the
-per-flow loss rate is drops / (drops + delivered). The delivered policy was
-trained before this change, so its training used the zero placeholder; the
-loss term had no effect on learning because the learned policy produces no
-measured loss. Section 6.6 validates the measurement on a small queue that
-forces drops.
+The loss slot of the observation is computed from two counters so that the
+observation and the loss term of the reward reflect actual packet loss. A drop
+at the bottleneck queue is traced, the Internet Protocol version 4 (IPv4)
+source address of the dropped packet is read after removing the point-to-point
+protocol header and the packet is attributed to the corresponding flow.
+Delivered segments are counted at each PacketSink through the RxWithAddresses
+trace. At each decision step, the per-flow loss rate is drops / (drops +
+delivered). The delivered two-flow policy was retrained with this measurement
+active, and four of its ten demonstration episodes used a 15-packet queue so
+that the imitation data includes states with nonzero loss. The loss term had
+no effect on the default-topology behaviour because that policy produces no
+measured loss there. Section 6.6 validates the measurement on a small queue
+that forces drops.
 
 ## 5. Experimental Setup
 
@@ -603,11 +609,11 @@ FlowMonitor files in the project artifact.
 ### 6.1 Two-Flow Comparison and the Hand-Coded Rule
 
 Table 1 reports the main two-flow comparison over 60 seconds. The learned
-policy reaches 8696.3 kbps in total, a mean delay of 22.80 ms, zero measured
+policy reaches 9881.9 kbps in total, a mean delay of 25.37 ms, zero measured
 loss and a Jain fairness index of 1.0000. TCP CUBIC reaches 9757.5 kbps,
 51.80 ms, 0.467 percent loss and a Jain index of 0.9990. The learned policy
-therefore delivers about 11 percent less throughput than TCP CUBIC while its
-mean delay is about 56 percent lower, its loss is lower and its fairness index
+therefore delivers about 1 percent more throughput than TCP CUBIC while its
+mean delay is about 51 percent lower, its loss is lower and its fairness index
 is higher. TCP Reno delivers 9938.4 kbps at 52.17 ms with 0.092 percent loss
 and a Jain index of 0.9895. TCP BBR delivers 7527.2 kbps at 51.97 ms with
 2.240 percent loss and a Jain index of 0.9380 on this 100-packet DropTail
@@ -625,27 +631,22 @@ with a 100-packet DropTail queue.
 | TCP CUBIC | 9757.5 | 97.58 | 51.80 | 0.467 | 0.9990 |
 | TCP BBR | 7527.2 | 75.27 | 51.97 | 2.240 | 0.9380 |
 | BDP rule | 9881.9 | 98.82 | 25.37 | 0.000 | 1.0000 |
-| Learned policy | 8696.3 | 86.96 | 22.80 | 0.000 | 1.0000 |
+| Learned policy | 9881.9 | 98.82 | 25.37 | 0.000 | 1.0000 |
 
 [[FIG:fig_main_comparison.png|Figure 3. Two-flow comparison of TCP Reno, TCP CUBIC, TCP BBR, the hand-coded BDP rule and the learned policy on throughput, mean delay, packet loss and Jain fairness.]]
 
 The hand-coded rule that seeded the learned policy delivers 9881.9 kbps at
-25.37 ms with no measured loss and a Jain index of 1.0000. It reaches about
-99 percent of the bottleneck capacity, whereas the learned policy reaches about
-87 percent, and its delay is only 2.57 ms higher. The learned policy therefore
-does not improve on the rule it was trained to imitate. The congestion window
-traces in Figure 4 explain the difference. The learned policy increases the
-window from the initial 5,360 bytes in 20 percent steps and holds at 23,042
-bytes per flow, which is below the fair share of the 50 KB BDP (25,000 bytes
-per flow). Both flows together keep 46,084 bytes in flight, the queue remains
-almost empty and the link is 87 percent used. The reference rule holds at
-27,650 bytes per flow, slightly above the fair share, so a small standing queue
-adds a few milliseconds of delay while the link approaches full utilisation.
-The behaviour-cloning stage learned a threshold that holds the window at
-23,042 bytes per flow, slightly below the 25,000 byte target of the reference
-rule, and the PPO refinement left the measured metrics unchanged. The learned
-policy therefore did not discover a better trade-off than the demonstration
-rule.
+25.37 ms with no measured loss and a Jain index of 1.0000. The learned policy
+reaches the same values. It therefore matches the rule it was trained to
+imitate and does not improve on it. The congestion window traces in Figure 4
+show both flows of both controllers. Each flow increases the window from the
+initial 5,360 bytes in 20 percent steps and holds at 27,650 bytes per flow,
+which is slightly above the fair share of the 50 KB BDP (25,000 bytes per
+flow). Both flows together keep 55,300 bytes in flight, so a small standing
+queue adds a few milliseconds of delay while the link reaches 98.8 percent
+utilisation. The behaviour-cloning stage learned this threshold and the PPO
+refinement preserved it, leaving the measured metrics unchanged. The learned
+policy did not discover a better trade-off than the demonstration rule.
 
 [[FIG:fig_cwnd.png|Figure 4. Congestion window of the two flows over 60 seconds under the learned policy and under the hand-coded BDP rule, against the fair share of the bandwidth-delay product (25 KB).]]
 
@@ -662,29 +663,31 @@ and the legacy flow, in kbps.
 
 | Scenario | Controlled flow (kbps) | Legacy flow (kbps) | Total (kbps) | Mean delay (ms) | Loss (percent) | Jain index |
 | --- | --- | --- | --- | --- | --- | --- |
-| Learned vs Reno | 3111.2 | 6781.3 | 9892.6 | 53.66 | 0.097 | 0.8790 |
+| Learned vs Reno | 3687.8 | 6244.4 | 9932.2 | 54.53 | 0.071 | 0.9379 |
 | Rule vs Reno | 3118.4 | 6814.3 | 9932.7 | 53.75 | 0.068 | 0.8784 |
-| Learned vs CUBIC | 3663.2 | 6080.6 | 9743.8 | 54.07 | 0.209 | 0.9420 |
+| Learned vs CUBIC | 3797.3 | 6020.9 | 9818.2 | 52.28 | 0.199 | 0.9512 |
 | Rule vs CUBIC | 3198.9 | 6626.7 | 9825.5 | 52.08 | 0.172 | 0.8915 |
-| Learned vs BBR | 1113.1 | 6877.4 | 7990.5 | 42.87 | 3.080 | 0.6577 |
+| Learned vs BBR | 974.0 | 7170.2 | 8144.3 | 43.26 | 3.405 | 0.6334 |
 | Rule vs BBR | 2021.6 | 6858.5 | 8880.2 | 51.65 | 3.830 | 0.7712 |
 
 In every mixed scenario the controlled flow receives less than half of the
-link. Against TCP Reno the learned flow receives 3111.2 kbps and the legacy
-flow receives 6781.3 kbps (Jain index 0.8790). Against TCP CUBIC the learned
-flow receives 3663.2 kbps and the legacy flow receives 6080.6 kbps (0.9420).
-Against TCP BBR the learned flow receives 1113.1 kbps and the legacy flow
-receives 6877.4 kbps (0.6577). The rule-controlled flow shows the same pattern,
+link. Against TCP Reno the learned flow receives 3687.8 kbps and the legacy
+flow receives 6244.4 kbps (Jain index 0.9379). Against TCP CUBIC the learned
+flow receives 3797.3 kbps and the legacy flow receives 6020.9 kbps (0.9512).
+Against TCP BBR the learned flow receives 974.0 kbps and the legacy flow
+receives 7170.2 kbps (0.6334). The rule-controlled flow shows the same pattern,
 with 3118.4 kbps against Reno, 3198.9 kbps against CUBIC and 2021.6 kbps
-against BBR. The cooperative reward produced equal shares in self-play because
-both flows followed the same policy and the topology is symmetric. It provides
-no guarantee when the other flow follows a different algorithm. In this
-setting the learned policy protects neither its own share nor the fairness of
-the link, and the result is consistent with the fairness failures reported for
-other learned congestion controllers in mixed competition (Giacomoni &
-Parisis, 2024). A controller that is trained with a legacy competitor in the
-loop, or that applies a local fairness mechanism, would be needed to address
-this case; Section 7 records the limitation.
+against BBR. The learned flow therefore holds a slightly larger share than the
+rule against Reno and CUBIC and a smaller share against BBR, although it
+remains below half of the link in every case. The cooperative reward produced
+equal shares in self-play because both flows followed the same policy and the
+topology is symmetric. It provides no guarantee when the other flow follows a
+different algorithm. In this setting the learned policy does not maintain an
+equal share of the link, and the result is consistent with the fairness
+failures reported for other learned congestion controllers in mixed
+competition (Giacomoni & Parisis, 2024). A controller that is trained with a
+legacy competitor in the loop, or that applies a local fairness mechanism,
+would be needed to address this case; Section 7 records the limitation.
 
 [[FIG:fig_mixed.png|Figure 5. Mixed coexistence of the learned policy and the hand-coded rule against TCP Reno, TCP CUBIC and TCP BBR: per-flow throughput, per-flow mean delay and Jain fairness index.]]
 
@@ -695,11 +698,9 @@ parameter of the default topology while the other parameters stay at their
 default values.
 
 The learned policy and the hand-coded rule do not change with the buffer size:
-at 25, 50, 100 and 200 packets the learned policy delivers 8696.3 kbps at
-22.80 ms with zero loss and Jain index 1.0000, and the rule delivers 9881.9
-kbps at 25.37 ms with zero loss and Jain index 1.0000. Their windows limit the
-in-flight data to about the BDP, so the queue never fills and the buffer size
-is not exercised. TCP CUBIC uses the extra buffer: from a 25-packet queue to a
+at 25, 50, 100 and 200 packets both deliver 9881.9 kbps at 25.37 ms with zero
+loss and Jain index 1.0000. Their windows limit the in-flight data to about
+the BDP, so the queue never fills and the buffer size is not exercised. TCP CUBIC uses the extra buffer: from a 25-packet queue to a
 200-packet queue its throughput rises from 9183.2 to 9912.4 kbps while its mean
 delay rises from 26.84 to 88.16 ms, with loss between 0.391 and 0.467 percent.
 TCP BBR depends strongly on the buffer in the opposite direction: with 25
@@ -711,9 +712,9 @@ buffer-size effects reported for BBR fairness (Yue et al., 2025).
 
 Changing the one-way propagation delay from 10 to 40 ms changes the BDP from
 25 to 100 KB. At 10 ms the learned policy reaches 9923.3 kbps (99.2 percent
-utilisation) at 14.61 ms with zero loss and Jain index 1.0000, while the rule
+utilisation) at 27.23 ms with zero loss and Jain index 1.0000, while the rule
 reaches 9923.7 kbps at 35.15 ms with zero loss; the learned policy keeps a
-smaller window and therefore a shorter queue than the rule. At 20 ms the
+shorter queue than the rule. At 20 ms the
 values are those of Table 1. At 40 ms both the learned policy and the rule use
 less of the link, 6600.3 kbps (66.0 percent) and 5508.8 kbps (55.1 percent)
 with zero loss and 42.82 ms delay, because their window targets were learned
@@ -724,21 +725,20 @@ shorter delay, because smoothed RTT is one of its observations, but it does
 not scale its target with the BDP.
 
 The capacity sweep shows the same limit. At the default 10 Mbps link the
-values are those of Table 1. At 20 Mbps the learned policy delivers 8795.0 kbps
-(44.0 percent utilisation) at 22.44 ms with zero loss and the rule delivers
-10512.4 kbps (52.6 percent) at 22.44 ms with zero loss, while TCP CUBIC
-reaches 19390.5 kbps (97.0 percent) at 35.33 ms with 0.196 percent loss and
-TCP BBR reaches 18010.3 kbps (90.1 percent) at 35.36 ms with 1.870 percent
-loss. At 5 Mbps the rule delivers 4963.6 kbps (99.3 percent) at 72.22 ms with
-zero loss, while the learned policy delivers 2410.7 kbps (48.2 percent) at
-68.83 ms with 4.348 percent loss and Jain index 0.9996. At 5 Mbps the
-congestion window that the learned policy learned for the 10 Mbps topology
-overfills the smaller BDP; packet loss occurs, and the loss observation, which
-was a zero placeholder during training, takes values outside its training
-range. The rule ignores the loss input and keeps its share. This sweep marks
-the value of the sensitivity test: the learned policy is tied to the topology
-on which it was trained, and a controller that is meant to generalise would
-need observations that expose the BDP and training across link parameters.
+values are those of Table 1. At 20 Mbps the learned policy delivers 10512.4
+kbps (52.6 percent utilisation) at 22.44 ms with zero loss, the same values as
+the rule, while TCP CUBIC reaches 19390.5 kbps (97.0 percent) at 35.33 ms with
+0.196 percent loss and TCP BBR reaches 18010.3 kbps (90.1 percent) at 35.36 ms
+with 1.870 percent loss. At 5 Mbps the rule delivers 4963.6 kbps (99.3
+percent) at 72.22 ms with zero loss, while the learned policy delivers 4784.5
+kbps (95.7 percent) at 89.01 ms with 0.140 percent loss and Jain index 0.9952.
+The loss observation was present during training, so the 5 Mbps loss does not
+move the policy outside its training range; its higher delay than the rule
+shows that the fixed window target still does not scale with the BDP. This
+sweep marks the value of the sensitivity test: the learned policy is tied to
+the topology on which it was trained, and a controller that is meant to
+generalise would need observations that expose the BDP and training across
+link parameters.
 
 [[FIG:fig_sweep.png|Figure 6. Sensitivity of total throughput (top) and mean delay (bottom) to queue size, one-way propagation delay and bottleneck capacity for TCP CUBIC, TCP BBR, the hand-coded BDP rule and the learned policy.]]
 
@@ -746,9 +746,8 @@ need observations that expose the BDP and training across link parameters.
 
 Each controller and baseline was run five times with an independent seed and a
 random start-time offset of up to 0.2 s drawn for each flow. The measured
-means and standard deviations are as follows. The learned policy delivers
-8681.2 ± 3.0 kbps at 22.80 ± 0.00 ms with zero loss and Jain index 1.0000 ±
-0.0000. The hand-coded rule delivers 9861.8 ± 4.4 kbps at 25.36 ± 0.00 ms
+means and standard deviations are as follows. The learned policy and the
+hand-coded rule deliver the same means, 9861.8 ± 4.4 kbps at 25.36 ± 0.00 ms
 with zero loss and Jain index 1.0000 ± 0.0000. TCP Reno delivers 9939.4 ±
 0.9 kbps at 54.94 ± 0.87 ms with 0.096 percent loss and Jain index 0.9609 ±
 0.0089. TCP CUBIC delivers 9757.0 ± 0.5 kbps at 51.58 ± 0.13 ms with 0.418
@@ -818,12 +817,13 @@ than the rule, which holds 19,202 bytes on all three flows. For four flows all
 four learned flows hold 13,335 bytes and the fairness index is 1.0000. The
 two-flow model of Section 6.1 was trained with the original demonstration rule
 in which both windows increase together while the first window is below 25 KB;
-it holds 23,042 bytes per flow and reaches 87 percent utilisation. The three-flow and
+after retraining in the corrected environment it holds 27,650 bytes per flow
+and matches the rule at 9881.9 kbps and 25.37 ms (Table 1). The three-flow and
 four-flow models, which were trained with the per-agent BDP/N rule, settle at
-a window closer to the fair share. The scaling results therefore show that the
-training pipeline extends to more flows when the demonstration target is
-scaled with N, while TCP BBR remains the least efficient classical baseline on
-this shallow 100-packet buffer.
+windows of 19,202 bytes and 13,335 bytes and also stay close to the rule. The
+scaling results therefore show that the training pipeline extends to more
+flows when the demonstration target is scaled with N, while TCP BBR remains
+the least efficient classical baseline on this shallow 100-packet buffer.
 
 [[FIG:fig_nflows.png|Figure 7. Scaling of total throughput, mean delay and Jain fairness from two to four flows for TCP Reno, TCP CUBIC, TCP BBR, the hand-coded BDP rule and the learned policies.]]
 
@@ -841,19 +841,18 @@ transmitted packets over the whole run while the observation averages the
 per-step ratio of dropped packets to dropped plus delivered packets. The
 validation confirms that the loss input of the environment now responds to
 packet drops and that the loss term of the reward is active. The delivered
-two-flow policy was trained while the input was a zero placeholder, which is
-the reason the 5 Mbps point of Section 6.3 shows a different response from the
-10 Mbps topology; retraining with the measured loss input is left as future
-work.
+two-flow policy was retrained with this measured loss input active during
+demonstration collection and PPO refinement, so the loss term of the reward
+depends on real drops during training.
 
 ### 6.7 Discussion
 
 The learned policy in this study is a threshold controller. Its window trace
-is constant after an initial ramp, its action in the two-flow test is
-equivalent to the reference rule with a lower threshold, and the PPO
-refinement changed the reward by a small amount without changing the measured
-metrics. The value of the experiment is therefore not a new congestion
-control algorithm. The experiment shows that a PPO policy can be trained and
+is constant after an initial ramp, and in the two-flow test it holds the same
+27,650 bytes per flow as the reference rule. The delivered model was
+retrained in the corrected environment with measured loss observations, and
+its measured metrics on the default topology match the rule exactly. The
+value of the experiment is therefore not a new congestion control algorithm. The experiment shows that a PPO policy can be trained and
 evaluated end to end in ns-3 through ns3-gym, that the reward and observation
 design determine the operating point, and that the hand-coded reference rule
 is a strong baseline that any learned controller must beat. The result also
@@ -863,15 +862,18 @@ and with the fairness concerns raised for single-agent learned congestion
 control.
 
 Across the flow count, the result depends strongly on the reference target.
-The three-flow and four-flow models, trained with the per-flow target BDP / N,
-reached 99.1 and 99.3 percent utilisation with zero loss, 23.49 and 23.03 ms
-delay and fairness indices of 0.9923 and 1.0000. The two-flow model, trained
-with the original rule of the project, reached 87 percent utilisation because
-it held a lower window. The sensitivity sweep adds the opposite evidence: when
-the buffer, delay or capacity moves away from the training topology, the
-fixed threshold does not adapt as TCP CUBIC does, and at 5 Mbps the unseen
-loss input coincides with a drop in throughput. The policy is therefore a
-threshold controller learned for one operating point, not a generally adaptive
+The two-flow model with the original rule reaches 98.8 percent utilisation and
+matches the rule. The three-flow and four-flow models, trained with the
+per-flow target BDP / N, reached 99.1 and 99.3 percent utilisation with zero
+loss, 23.49 and 23.03 ms delay and fairness indices of 0.9923 and 1.0000. The
+sensitivity sweep adds the opposite evidence: when the buffer, delay or
+capacity moves away from the training topology, the fixed threshold does not
+adapt as TCP CUBIC does. At 20 Mbps the learned policy and the rule reach 52.6
+percent utilisation against 97.0 percent for TCP CUBIC, and at a 40 ms delay
+they reach 66.0 and 55.1 percent against 96.0 percent for TCP CUBIC. At 5 Mbps
+the learned policy stays near the rule in throughput but its mean delay rises
+to 89.01 ms against 72.22 ms for the rule. The policy is therefore a threshold
+controller learned for one operating point, not a generally adaptive
 congestion control algorithm.
 
 Two negative results shape the conclusion. First, the learned policy did not
@@ -896,8 +898,7 @@ unchanged. Its performance therefore reflects the rule and the reward
 calibration as much as the RL procedure. The threshold targets the fair share
 of the 50 KB BDP of the default topology, and the sensitivity sweep in Section
 6.3 shows how the fixed threshold behaves when the topology changes: the
-policy underuses a larger BDP, overloads a smaller one and reacts to a loss
-input that was absent during training.
+policy underuses a larger BDP and overloads a smaller one.
 
 The mixed experiments of Section 6.2 use the two-flow policy without retraining
 against the legacy flow. A policy trained with a legacy competitor in the
@@ -905,13 +906,11 @@ training loop was not evaluated, and the mixed results should be read as a
 zero-shot coexistence test rather than as a proposed coexistence mechanism.
 
 The reward weights were chosen from constant-action tests and not from a
-systematic search. The loss observation used during training was a placeholder
-of zero, and the loss measurement was added after the model was trained. The
-two-flow model was also trained before the traffic-control queue disc was
-disabled, so its training episodes ran with the default queue disc in front of
-the configured DropTail queue; its evaluation in this paper uses the corrected
-DropTail topology. The three-flow and four-flow models were trained after the
-correction.
+systematic search. The two-flow model reported in Section 6 was trained in the
+corrected DropTail topology with the measured loss observation present in its
+demonstration data and in its PPO rollouts. The three-flow and four-flow models
+were also trained after the queue-disc correction. One training run was used
+for each flow count, so variance across training seeds is not reported.
 
 The protocol evaluation covers one propagation delay, capacity and buffer size
 per sensitivity point and one seeding scheme. TCP BBR in ns-3 is a particular
@@ -930,13 +929,13 @@ This paper presented a fairness-aware multi-agent RL controller for TCP
 congestion control and an ns-3 evaluation that includes the hand-coded
 controller reproduced by its imitation stage. On a two-flow, 10 Mbps, 20 ms
 bottleneck with a 100-packet DropTail queue, the learned policy holds each
-congestion window near its fair share of the BDP and trades throughput for
-delay: 8696.3 kbps and 22.80 ms against 9757.5 kbps and 51.80 ms for TCP
-CUBIC, with zero measured loss and a Jain fairness index of 1.0000. The
-hand-coded rule reaches 9881.9 kbps and 25.37 ms with no measured loss, so the
-learned policy does not improve on it. In mixed coexistence the learned flow
-receives a smaller share than a legacy Reno, CUBIC or BBR flow, and the
-fairness index falls below one. With the per-flow BDP target, the same
+congestion window near its fair share of the BDP and delivers 9881.9 kbps at
+25.37 ms against 9757.5 kbps at 51.80 ms for TCP CUBIC, with zero measured
+loss and a Jain fairness index of 1.0000. The hand-coded rule reaches the same
+9881.9 kbps and 25.37 ms with no measured loss, so the learned policy matches
+rather than improves on it. In mixed coexistence the learned flow receives a
+smaller share than a legacy Reno, CUBIC or BBR flow, and the fairness index
+falls below one. With the per-flow BDP target, the same
 procedure scales to three and four flows; the learned policies deliver 9909.7
 and 9925.3 kbps at 23.49 and 23.03 ms with zero loss and Jain index 0.9923 and
 1.0000. Under changes of buffer size, propagation delay or link capacity the
