@@ -19,6 +19,8 @@ import re
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 from docx.shared import Cm, Inches, Mm, Pt
 
 REPO = "/home/ksschkw/Projects/fyp"
@@ -149,6 +151,18 @@ def detect_structural(stripped):
             re.match(r"^[-*]\s+", stripped) or re.match(r"^\d+\.\s+", stripped))
 
 
+
+def remove_table_borders(table):
+    tbl = table._tbl
+    tblPr = tbl.tblPr
+    borders = OxmlElement("w:tblBorders")
+    for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        el = OxmlElement("w:" + edge)
+        el.set(qn("w:val"), "nil")
+        borders.append(el)
+    tblPr.append(borders)
+
+
 def main():
     with open(SRC, encoding="utf-8") as f:
         lines = f.read().split("\n")
@@ -165,10 +179,54 @@ def main():
         section.top_margin = Cm(2.0)
         section.bottom_margin = Cm(2.0)
 
+    # Title and side-by-side author block (IEEE-style two columns)
+    title_idx = next(k for k, l in enumerate(lines) if l.startswith("# "))
+    abs_idx = next(k for k, l in enumerate(lines) if l.strip() == "## Abstract")
+    title_text = lines[title_idx][2:].strip()
+    p = new_paragraph(doc, align=WD_ALIGN_PARAGRAPH.LEFT,
+                      first_indent=Inches(0), space_before=0, space_after=12)
+    set_run(p.add_run(title_text), size=24, bold=True)
+
+    raw_author = [l.strip() for l in lines[title_idx + 1:abs_idx] if l.strip()]
+    blocks, cur = [], []
+    for line in raw_author:
+        if line.startswith("**") and cur:
+            blocks.append(cur)
+            cur = []
+        cur.append(line)
+    if cur:
+        blocks.append(cur)
+
+    if len(blocks) > 1:
+        table = doc.add_table(rows=1, cols=len(blocks))
+        table.alignment = WD_TABLE_ALIGNMENT.CENTER
+        table.autofit = False
+        remove_table_borders(table)
+        for col, block in enumerate(blocks):
+            cell = table.cell(0, col)
+            cell.width = Cm(8.4)
+            for row_idx, line in enumerate(block):
+                cp = cell.paragraphs[0] if row_idx == 0 else cell.add_paragraph()
+                cp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                pf = cp.paragraph_format
+                pf.first_line_indent = Inches(0)
+                pf.space_before = Pt(0)
+                pf.space_after = Pt(1)
+                pf.line_spacing = 1.0
+                is_name = row_idx == 0 and line.startswith("**")
+                add_text_runs(cp, line, size=11 if is_name else 9.5)
+        new_paragraph(doc, align=WD_ALIGN_PARAGRAPH.LEFT,
+                      first_indent=Inches(0), space_after=0)
+    else:
+        for line in raw_author:
+            p = new_paragraph(doc, align=WD_ALIGN_PARAGRAPH.LEFT,
+                              first_indent=Inches(0), space_after=2)
+            add_text_runs(p, line, size=10)
+
     in_refs = False
     pending_label = None
-    before_abstract = True
-    i = 0
+    before_abstract = False
+    i = abs_idx
     n = len(lines)
     while i < n:
         line = lines[i]

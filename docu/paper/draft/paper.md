@@ -4,9 +4,9 @@
 
 Department of Software Engineering, School of Information and Communication Technology, Federal University of Technology, Owerri, Nigeria
 
-E-mail: [to be completed]
+E-mail: kookafor893@gmail.com
 
-ORCID iD: [to be completed]
+ORCID iD: 
 
 **Ikenna Caesar Nwandu***
 
