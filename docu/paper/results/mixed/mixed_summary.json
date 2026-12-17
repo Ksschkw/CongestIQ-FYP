@@ -2,24 +2,24 @@
   {
     "scenario": "Learned_vs_Reno",
     "n_flows": 2,
-    "total_throughput_kbps": 9892.585150951005,
-    "utilisation_pct": 98.92585150951004,
-    "mean_delay_ms": 53.66159322034427,
-    "loss_pct": 0.0965540135142721,
-    "jain_fairness": 0.8790140787249561,
+    "total_throughput_kbps": 9932.18941891555,
+    "utilisation_pct": 99.3218941891555,
+    "mean_delay_ms": 54.52747940596726,
+    "loss_pct": 0.07115162281231666,
+    "jain_fairness": 0.9378592722861492,
     "per_flow_throughput_kbps": [
-      3111.2,
-      6781.3
+      3687.8,
+      6244.4
     ],
     "per_flow_delay_ms": [
-      53.6,
-      53.73
+      53.78,
+      55.27
     ],
     "per_flow_loss_pct": [
-      0.1031,
-      0.09
+      0.0446,
+      0.0977
     ],
-    "episode_reward": 23777.76,
+    "episode_reward": 24433.31,
     "steps": 599,
     "rl_controller": "Learned",
     "legacy_type": "Reno"
@@ -52,24 +52,24 @@
   {
     "scenario": "Learned_vs_CUBIC",
     "n_flows": 2,
-    "total_throughput_kbps": 9743.802560169532,
-    "utilisation_pct": 97.43802560169532,
-    "mean_delay_ms": 54.073033492396775,
-    "loss_pct": 0.20902476890664964,
-    "jain_fairness": 0.9420164163012658,
+    "total_throughput_kbps": 9818.200363538643,
+    "utilisation_pct": 98.18200363538642,
+    "mean_delay_ms": 52.27872637838223,
+    "loss_pct": 0.19939723519709376,
+    "jain_fairness": 0.9512084162779112,
     "per_flow_throughput_kbps": [
-      3663.2,
-      6080.6
+      3797.3,
+      6020.9
     ],
     "per_flow_delay_ms": [
-      53.74,
-      54.4
+      51.3,
+      53.26
     ],
     "per_flow_loss_pct": [
-      0.0599,
-      0.3582
+      0.0474,
+      0.3514
     ],
-    "episode_reward": 23559.48,
+    "episode_reward": 24403.96,
     "steps": 599,
     "rl_controller": "Learned",
     "legacy_type": "CUBIC"
@@ -102,24 +102,24 @@
   {
     "scenario": "Learned_vs_BBR",
     "n_flows": 2,
-    "total_throughput_kbps": 7990.479863444638,
-    "utilisation_pct": 79.90479863444638,
-    "mean_delay_ms": 42.86542215381842,
-    "loss_pct": 3.080336529724735,
-    "jain_fairness": 0.6577120339223419,
+    "total_throughput_kbps": 8144.27767335443,
+    "utilisation_pct": 81.44277673354429,
+    "mean_delay_ms": 43.26493348775588,
+    "loss_pct": 3.404578754454829,
+    "jain_fairness": 0.6333845543886755,
     "per_flow_throughput_kbps": [
-      1113.1,
-      6877.4
+      974.0,
+      7170.2
     ],
     "per_flow_delay_ms": [
-      39.53,
-      46.2
+      41.28,
+      45.25
     ],
     "per_flow_loss_pct": [
-      5.0605,
-      1.1002
+      5.7032,
+      1.1059
     ],
-    "episode_reward": -4286605.22,
+    "episode_reward": -5360299.85,
     "steps": 599,
     "rl_controller": "Learned",
     "legacy_type": "BBR"

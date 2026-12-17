@@ -50,24 +50,24 @@
   {
     "scenario": "Learned policy",
     "n_flows": 2,
-    "total_throughput_kbps": 8696.314924537863,
-    "utilisation_pct": 86.96314924537862,
-    "mean_delay_ms": 22.803539567826697,
+    "total_throughput_kbps": 9881.883779477554,
+    "utilisation_pct": 98.81883779477553,
+    "mean_delay_ms": 25.368724007362093,
     "loss_pct": 0.0,
-    "jain_fairness": 0.999999947306069,
+    "jain_fairness": 0.999999984170012,
     "per_flow_throughput_kbps": [
-      4349.2,
-      4347.2
+      4941.6,
+      4940.3
     ],
     "per_flow_delay_ms": [
-      22.81,
-      22.8
+      25.36,
+      25.38
     ],
     "per_flow_loss_pct": [
       0.0,
       0.0
     ],
-    "episode_reward": 33582.48,
+    "episode_reward": 35594.14,
     "steps": 599,
     "axis": "queue",
     "value": "25p",
@@ -150,24 +150,24 @@
   {
     "scenario": "Learned policy",
     "n_flows": 2,
-    "total_throughput_kbps": 8696.314924537863,
-    "utilisation_pct": 86.96314924537862,
-    "mean_delay_ms": 22.803539567826697,
+    "total_throughput_kbps": 9881.883779477554,
+    "utilisation_pct": 98.81883779477553,
+    "mean_delay_ms": 25.368724007362093,
     "loss_pct": 0.0,
-    "jain_fairness": 0.999999947306069,
+    "jain_fairness": 0.999999984170012,
     "per_flow_throughput_kbps": [
-      4349.2,
-      4347.2
+      4941.6,
+      4940.3
     ],
     "per_flow_delay_ms": [
-      22.81,
-      22.8
+      25.36,
+      25.38
     ],
     "per_flow_loss_pct": [
       0.0,
       0.0
     ],
-    "episode_reward": 33582.48,
+    "episode_reward": 35594.14,
     "steps": 599,
     "axis": "queue",
     "value": "50p",
@@ -250,24 +250,24 @@
   {
     "scenario": "Learned policy",
     "n_flows": 2,
-    "total_throughput_kbps": 8696.314924537863,
-    "utilisation_pct": 86.96314924537862,
-    "mean_delay_ms": 22.803539567826697,
+    "total_throughput_kbps": 9881.883779477554,
+    "utilisation_pct": 98.81883779477553,
+    "mean_delay_ms": 25.368724007362093,
     "loss_pct": 0.0,
-    "jain_fairness": 0.999999947306069,
+    "jain_fairness": 0.999999984170012,
     "per_flow_throughput_kbps": [
-      4349.2,
-      4347.2
+      4941.6,
+      4940.3
     ],
     "per_flow_delay_ms": [
-      22.81,
-      22.8
+      25.36,
+      25.38
     ],
     "per_flow_loss_pct": [
       0.0,
       0.0
     ],
-    "episode_reward": 33582.48,
+    "episode_reward": 35594.14,
     "steps": 599,
     "axis": "queue",
     "value": "100p",
@@ -350,24 +350,24 @@
   {
     "scenario": "Learned policy",
     "n_flows": 2,
-    "total_throughput_kbps": 8696.314924537863,
-    "utilisation_pct": 86.96314924537862,
-    "mean_delay_ms": 22.803539567826697,
+    "total_throughput_kbps": 9881.883779477554,
+    "utilisation_pct": 98.81883779477553,
+    "mean_delay_ms": 25.368724007362093,
     "loss_pct": 0.0,
-    "jain_fairness": 0.999999947306069,
+    "jain_fairness": 0.999999984170012,
     "per_flow_throughput_kbps": [
-      4349.2,
-      4347.2
+      4941.6,
+      4940.3
     ],
     "per_flow_delay_ms": [
-      22.81,
-      22.8
+      25.36,
+      25.38
     ],
     "per_flow_loss_pct": [
       0.0,
       0.0
     ],
-    "episode_reward": 33582.48,
+    "episode_reward": 35594.14,
     "steps": 599,
     "axis": "queue",
     "value": "200p",
@@ -450,24 +450,24 @@
   {
     "scenario": "Learned policy",
     "n_flows": 2,
-    "total_throughput_kbps": 9923.253086141951,
-    "utilisation_pct": 99.2325308614195,
-    "mean_delay_ms": 14.606077246582508,
+    "total_throughput_kbps": 9923.327515128265,
+    "utilisation_pct": 99.23327515128265,
+    "mean_delay_ms": 27.229610983782766,
     "loss_pct": 0.0,
-    "jain_fairness": 0.9999999998543785,
+    "jain_fairness": 0.9999999987490436,
     "per_flow_throughput_kbps": [
-      4961.7,
-      4961.6
+      4961.8,
+      4961.5
     ],
     "per_flow_delay_ms": [
-      14.61,
-      14.6
+      27.24,
+      27.22
     ],
     "per_flow_loss_pct": [
       0.0,
       0.0
     ],
-    "episode_reward": 39204.05,
+    "episode_reward": 35053.28,
     "steps": 599,
     "axis": "delay",
     "value": "10ms",
@@ -550,24 +550,24 @@
   {
     "scenario": "Learned policy",
     "n_flows": 2,
-    "total_throughput_kbps": 8696.314924537863,
-    "utilisation_pct": 86.96314924537862,
-    "mean_delay_ms": 22.803539567826697,
+    "total_throughput_kbps": 9881.883779477554,
+    "utilisation_pct": 98.81883779477553,
+    "mean_delay_ms": 25.368724007362093,
     "loss_pct": 0.0,
-    "jain_fairness": 0.999999947306069,
+    "jain_fairness": 0.999999984170012,
     "per_flow_throughput_kbps": [
-      4349.2,
-      4347.2
+      4941.6,
+      4940.3
     ],
     "per_flow_delay_ms": [
-      22.81,
-      22.8
+      25.36,
+      25.38
     ],
     "per_flow_loss_pct": [
       0.0,
       0.0
     ],
-    "episode_reward": 33582.48,
+    "episode_reward": 35594.14,
     "steps": 599,
     "axis": "delay",
     "value": "20ms",
@@ -750,24 +750,24 @@
   {
     "scenario": "Learned policy",
     "n_flows": 2,
-    "total_throughput_kbps": 2410.715843028616,
-    "utilisation_pct": 48.21431686057232,
-    "mean_delay_ms": 68.83316371414062,
-    "loss_pct": 4.348254272240053,
-    "jain_fairness": 0.9995864331146758,
+    "total_throughput_kbps": 4784.546994477405,
+    "utilisation_pct": 95.6909398895481,
+    "mean_delay_ms": 89.0060555479799,
+    "loss_pct": 0.14018568978502866,
+    "jain_fairness": 0.9952426936294492,
     "per_flow_throughput_kbps": [
-      1229.9,
-      1180.8
+      2557.7,
+      2226.9
     ],
     "per_flow_delay_ms": [
-      70.06,
-      67.6
+      89.18,
+      88.84
     ],
     "per_flow_loss_pct": [
-      3.4179,
-      5.2786
+      0.0978,
+      0.1825
     ],
-    "episode_reward": -2718.07,
+    "episode_reward": 5112.26,
     "steps": 599,
     "axis": "rate",
     "value": "5Mbps",
@@ -850,24 +850,24 @@
   {
     "scenario": "Learned policy",
     "n_flows": 2,
-    "total_throughput_kbps": 8696.314924537863,
-    "utilisation_pct": 86.96314924537862,
-    "mean_delay_ms": 22.803539567826697,
+    "total_throughput_kbps": 9881.883779477554,
+    "utilisation_pct": 98.81883779477553,
+    "mean_delay_ms": 25.368724007362093,
     "loss_pct": 0.0,
-    "jain_fairness": 0.999999947306069,
+    "jain_fairness": 0.999999984170012,
     "per_flow_throughput_kbps": [
-      4349.2,
-      4347.2
+      4941.6,
+      4940.3
     ],
     "per_flow_delay_ms": [
-      22.81,
-      22.8
+      25.36,
+      25.38
     ],
     "per_flow_loss_pct": [
       0.0,
       0.0
     ],
-    "episode_reward": 33582.48,
+    "episode_reward": 35594.14,
     "steps": 599,
     "axis": "rate",
     "value": "10Mbps",
@@ -950,14 +950,14 @@
   {
     "scenario": "Learned policy",
     "n_flows": 2,
-    "total_throughput_kbps": 8794.99742834004,
-    "utilisation_pct": 43.974987141700204,
-    "mean_delay_ms": 22.437670415055337,
+    "total_throughput_kbps": 10512.36528529278,
+    "utilisation_pct": 52.56182642646391,
+    "mean_delay_ms": 22.439166219359457,
     "loss_pct": 0.0,
-    "jain_fairness": 0.9999999999826259,
+    "jain_fairness": 0.9999999999826269,
     "per_flow_throughput_kbps": [
-      4397.5,
-      4397.5
+      5256.2,
+      5256.2
     ],
     "per_flow_delay_ms": [
       22.44,
@@ -967,7 +967,7 @@
       0.0,
       0.0
     ],
-    "episode_reward": 33846.0,
+    "episode_reward": 37281.46,
     "steps": 599,
     "axis": "rate",
     "value": "20Mbps",
