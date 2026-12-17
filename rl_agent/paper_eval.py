@@ -39,7 +39,7 @@ SIM_DIR = os.path.join(NS3_DIR, "contrib/ns3-gym/examples/marl-multi-tcp")
 RL_DIR = os.path.join(REPO, "rl_agent")
 OUT_DIR = os.path.join(REPO, "docu/paper/results")
 
-MODEL_2 = os.path.join(SIM_DIR, "ppo_marl_multi_v2.zip")
+MODEL_2 = os.path.join(SIM_DIR, "ppo_marl_twoflow_v5.zip")
 
 sys.path.insert(0, RL_DIR)
 
