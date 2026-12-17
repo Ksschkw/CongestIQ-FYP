@@ -368,7 +368,10 @@ where T_total is the sum of the flow throughputs in Mbps, J is Jain's fairness
 index computed from the flow throughputs, D_q is the average queueing delay in
 milliseconds, L is the average measured loss rate and C_avg is the average
 congestion window in bytes. Queueing delay for a flow is its smoothed RTT minus
-the lowest smoothed RTT observed so far for that flow, floored at zero. The
+the lowest smoothed RTT observed so far for that flow, floored at zero. This
+reward-side quantity differs from the FlowMonitor mean delay reported in
+Section 6, which measures one-way packet delay from sender to receiver and
+includes propagation and transmission time. The
 first term awards up to 60 points when the flows together saturate the 10 Mbps
 link, and the fairness term awards up to 20 points when the flows receive equal
 shares. The delay and loss terms penalise queueing and dropped packets. The
@@ -913,7 +916,13 @@ correction.
 The protocol evaluation covers one propagation delay, capacity and buffer size
 per sensitivity point and one seeding scheme. TCP BBR in ns-3 is a particular
 implementation of the algorithm, and its behaviour can differ from other
-implementations.
+implementations. The joint action space contains 5^N values (25, 125 and 625
+for two, three and four flows), so the centralised joint-action representation
+does not scale to large flow counts; a factorised per-flow policy or a
+decentralised actor design would be needed beyond small N. The throughput term
+of the reward saturates at 10 Mbps and the reward weights are fixed to the
+default topology, so the reward scale does not adjust when capacity or delay
+changes.
 
 ## 8. Conclusion
 
@@ -944,7 +953,11 @@ The simulator source files, the training scripts, the trained models, the
 FlowMonitor XML files and the analysis scripts that produce the tables and
 figures are available in the public repository
 https://github.com/Ksschkw/CongestiQ-FYP and in the paper artifact directory
-docu/paper.
+docu/paper. The experiments used Python 3.12, Stable-Baselines3 2.9.0,
+Gymnasium 1.3.0, PyTorch 2.13.0, NumPy 2.4.6 and protobuf 3.20.3, with ns-3
+3.36 or later and the ns3-gym branch used by the project. The commands
+paper_eval.py main, mixed, seeds, sweep, losscheck and nflows reproduce the
+result tables, and plot_paper_figures.py regenerates the figures.
 
 ## References
 

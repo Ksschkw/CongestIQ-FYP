@@ -126,12 +126,34 @@ def main():
             doc.add_paragraph()
             continue
         if re.match(r"^[-*]\s+", stripped):
-            add_paragraph(doc, stripped[2:].strip(), style="List Bullet")
+            parts = [stripped[2:].strip()]
             i += 1
+            while i < len(lines):
+                nxt = lines[i].strip()
+                if (not nxt or nxt.startswith("#") or nxt.startswith("|") or
+                        nxt.startswith("[[FIG:") or re.match(r"^[-*]\s+", nxt) or
+                        re.match(r"^\d+\.\s+", nxt)):
+                    break
+                parts.append(nxt)
+                i += 1
+            p = add_paragraph(doc, " ".join(parts))
+            p.paragraph_format.left_indent = Inches(0.25)
+            p.paragraph_format.first_line_indent = Inches(-0.18)
             continue
         if re.match(r"^\d+\.\s+", stripped):
-            add_paragraph(doc, stripped, style="List Number")
+            parts = [stripped]
             i += 1
+            while i < len(lines):
+                nxt = lines[i].strip()
+                if (not nxt or nxt.startswith("#") or nxt.startswith("|") or
+                        nxt.startswith("[[FIG:") or re.match(r"^[-*]\s+", nxt) or
+                        re.match(r"^\d+\.\s+", nxt)):
+                    break
+                parts.append(nxt)
+                i += 1
+            p = add_paragraph(doc, " ".join(parts))
+            p.paragraph_format.left_indent = Inches(0.25)
+            p.paragraph_format.first_line_indent = Inches(-0.22)
             continue
         # Regular paragraph: join until blank line or a structural line.
         para = [stripped]
